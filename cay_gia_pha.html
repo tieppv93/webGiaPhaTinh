@@ -1,0 +1,2622 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cây gia phả</title>
+<style>
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --text:#1c2430; --muted:#667085; --line:#d5d9e0;
+  --edge:#6b7280; --hl:#0f172a; --shadow:0 6px 24px rgba(16,24,40,.14);
+  --accent:#334155; --accent-bg:#e2e8f0; --on-gc:#ffffff;
+  /* Ô thẻ: tông xám trung tính, không đổi theo đời */
+  --card-line:#9ca3af; --head-bg:#e5e7eb; --head-text:#374151; --av-bg:#f3f4f6;
+  --blood:#c81e1e;                       /* đỏ: cảnh báo, người đang chọn */
+  --ruot:#2563eb;                        /* xanh dương: con ruột */
+  --dead-bg:#e2e5e9; --dead-head:#cfd4da; --dead-text:#374151;
+  /* Nền theo đời: hai đời liền nhau luôn đối lập nóng / lạnh */
+  --b1:#fde2e2; --b2:#dbeafe; --b3:#fef3c7; --b4:#dcfce7; --b5:#f3e8ff; --b6:#cffafe; --b7:#ffedd5;
+  /* Màu nhấn của từng đời (nhãn "Đời", chú thích) */
+  --g1:#b91c1c; --g2:#1d4ed8; --g3:#b45309; --g4:#15803d; --g5:#7e22ce; --g6:#0e7490; --g7:#c2410c;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11151b; --surface:#1a2028; --text:#e6e9ee; --muted:#98a2b3; --line:#2f3845;
+    --edge:#7b8494; --hl:#f8fafc; --shadow:0 6px 24px rgba(0,0,0,.5);
+    --accent:#cbd5e1; --accent-bg:#1e293b; --on-gc:#111827;
+    --card-line:#6b7280; --head-bg:#2b323c; --head-text:#d1d5db; --av-bg:#262d37;
+    --blood:#f05252; --ruot:#60a5fa;
+    --dead-bg:#353c46; --dead-head:#454d59; --dead-text:#e5e7eb;
+    --b1:#3b1d1d; --b2:#172a46; --b3:#3a2f12; --b4:#14321f; --b5:#2e1f45; --b6:#123438; --b7:#3d2614;
+    --g1:#f87171; --g2:#60a5fa; --g3:#fbbf24; --g4:#4ade80; --g5:#c084fc; --g6:#22d3ee; --g7:#fb923c;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:19px;font-weight:650;letter-spacing:.2px}
+header h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+/* Chuyển chế độ xem */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg);gap:2px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:7px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--muted);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+/* Danh sách thụt lề */
+#listView{display:none;flex:1;min-width:0;overflow:auto;background:var(--bg);padding:0 20px 60px}
+body.view-list #canvas{display:none}
+body.view-list #listView{display:block}
+body.view-list .tree-only{display:none !important}
+.lv-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:8px}
+.lv-sum{color:var(--muted);font-size:13px;margin-left:auto}
+.lv,.lv ul{list-style:none;margin:0;padding:0}
+.lv ul{margin-left:12px;padding-left:20px;border-left:1.5px solid var(--line)}
+.lv-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:4px 0}
+.lv-tg{width:26px;height:26px;flex:none;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer;font-size:12px;color:var(--head-text);display:grid;place-items:center;padding:0}
+.lv-tg:hover{border-color:var(--accent);color:var(--accent)}
+span.lv-tg{border-color:transparent;background:none;cursor:default}
+.lv-gen{font-size:11px;font-weight:700;color:var(--gc);border:1.5px solid var(--gc);background:var(--bc);border-radius:99px;padding:0 8px;line-height:18px;flex:none}
+.lv-p{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 5px;border:1.5px solid var(--card-line);border-radius:8px;background:var(--surface);cursor:pointer;max-width:100%;min-height:30px}
+.lv-p.blood{border-left:6px solid var(--ruot)}
+.lv-p.dead{background:var(--dead-bg)}
+.lv-p:hover{border-color:var(--accent)} .lv-p.blood:hover{border-left-color:var(--ruot)}
+.lv-p.sel{border-color:var(--blood);background:var(--blood);color:#fff;box-shadow:0 0 0 3px rgba(200,30,30,.25)}
+.lv-p.sel .sx{background:#fff;color:var(--blood)}
+.lv-p .sx{width:18px;height:18px;border-radius:50%;background:var(--head-text);color:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1;flex:none}
+.lv-p .nm{font-weight:400;overflow-wrap:anywhere}
+.lv-p .dt{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.lv-p .dt b{color:var(--text);font-weight:800}
+.lv-amp{color:var(--muted);font-size:13px}
+.lv-cnt{font-size:12px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:99px;padding:1px 9px}
+.lv-grp{font-size:13.5px;font-weight:700;color:var(--text);padding:10px 0 3px}
+.lv-i.dim>.lv-row{opacity:.3}
+.lv-gen .sm{display:none}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 12px;text-align:center;min-width:72px}
+.stat b{display:block;font-size:16px;font-weight:650}
+.stat span{font-size:11px;color:var(--muted)}
+
+/* Toolbar */
+.toolbar{display:flex;gap:12px;align-items:flex-end;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);white-space:nowrap}
+.combo{position:relative}
+.combo-btn{height:34px;display:flex;align-items:center;gap:8px;width:250px;max-width:260px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;cursor:pointer;font:inherit;color:var(--text);text-align:left}
+.combo-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.combo-btn i{font-style:normal;color:var(--muted);font-size:11px}
+.combo-pop{position:absolute;top:38px;left:0;z-index:40;width:340px;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:8px}
+.combo-pop[hidden]{display:none}
+.combo-pop input[type=search]{width:100%;max-width:none;min-width:0}
+.combo-list{max-height:340px;overflow:auto;margin-top:6px}
+.combo-item{display:flex;align-items:baseline;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.combo-item .tr{color:var(--muted)}
+.combo-item small{margin-left:auto;padding-left:10px;color:var(--muted);font-size:11.5px}
+.combo-item.act{background:var(--accent-bg)}
+.combo-item.cur{font-weight:700}
+.combo-item mark{background:#fde68a;color:inherit;border-radius:2px}
+.combo-empty{padding:10px;color:var(--muted)}
+select,input[type=search]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;min-width:140px;max-width:260px}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.field.search{position:relative}
+.field label.ck{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;text-transform:none;letter-spacing:0;cursor:pointer;user-select:none}
+.field label.ck input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.results{position:absolute;top:58px;left:0;right:0;min-width:260px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);z-index:30;max-height:300px;overflow:auto;display:none}
+.results.on{display:block}
+.results button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 12px;cursor:pointer}
+.results button:hover,.results button:focus{background:var(--accent-bg)}
+.results small{color:var(--muted);white-space:nowrap}
+.btns{display:flex;gap:8px;margin-left:auto}
+.btn{height:34px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.primary:hover{color:var(--bg);filter:brightness(1.15)}
+.btn:disabled{opacity:.6;cursor:progress}
+#btnTools,.btn .sm{display:none}
+
+/* Main */
+main{flex:1;display:flex;min-height:0;position:relative}
+#canvas{flex:1;position:relative;min-width:0;overflow:hidden;cursor:grab;background:var(--bg)}
+#canvas.drag{cursor:grabbing}
+svg#svg{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#vp{transform-origin:0 0}
+#vp.anim{transition:transform .35s ease}
+.band{stroke:none}
+.band.on{stroke:var(--gc);stroke-width:4}
+.band.off{fill-opacity:.35}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.6;stroke-linejoin:round}
+.edge.hl{stroke:var(--hl);stroke-width:3}
+.edge.dim,.link.dim,.tog.dim{opacity:.25}
+.link line{stroke:var(--edge);stroke-width:2}
+.link circle{fill:var(--surface);stroke:var(--edge);stroke-width:2}
+.card{cursor:pointer}
+/* Ô mặc định (dâu / rể): xám, viền liền */
+.card .box{fill:var(--surface);stroke:var(--card-line);stroke-width:1.8}
+.card .head{fill:var(--head-bg)}
+.card .htag,.card .hgen{fill:var(--head-text);font-size:8.5px;font-weight:700;letter-spacing:.5px}
+.card .hgen{text-anchor:end;fill:var(--muted)}
+/* Con ruột: viền xám như mọi ô, chỉ chữ vai trò màu đỏ */
+/* Con ruột: thanh trên tô đỏ */
+.card.blood .head{fill:var(--ruot)}
+.card.blood .htag{fill:#fff}
+/* Ảnh đại diện + dấu giới tính (+ nam, − nữ) */
+.card .av{fill:var(--av-bg);stroke:var(--card-line);stroke-width:1.5}
+.card .ini{fill:var(--head-text);font-weight:700;font-size:13px;text-anchor:middle;dominant-baseline:central}
+.card .sx circle{fill:var(--head-text);stroke:var(--surface);stroke-width:1.5}
+.card .sx text{fill:var(--surface);font-size:11px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+/* Người đã mất: nền xám hẳn */
+.card.dead .box{fill:var(--dead-bg)}
+.card.dead .head{fill:var(--dead-head)}
+.card.dead .av{fill:var(--dead-head)}
+.card.dead .htag,.card.dead .hgen,.card.dead .ini{fill:var(--dead-text)}
+.card.dead.blood .head{fill:var(--ruot)}
+.card.dead.blood .htag{fill:#fff}
+.card.dead .sx circle{stroke:var(--dead-bg)}
+.card .nm{fill:var(--text);font-weight:650;font-size:11.5px;text-anchor:middle}
+.card .yr{fill:var(--muted);font-size:10.5px;text-anchor:middle}
+.card .yr.dm{font-size:11.5px;font-weight:800}
+.card.dead .nm,.card.dead .yr{fill:var(--dead-text)}
+.card .rip{fill:var(--head-text);font-size:14px;font-weight:700;text-anchor:end}
+.card.dead .rip{fill:var(--dead-text)}
+.card:hover .box{filter:drop-shadow(0 3px 8px rgba(0,0,0,.28))}
+.card.anc .box{stroke:var(--hl);stroke-width:2.8;stroke-dasharray:none}
+/* Người đang chọn: đỏ nổi bật */
+.card.sel .box{stroke:var(--blood);stroke-width:3.5;stroke-dasharray:none;filter:drop-shadow(0 0 7px rgba(200,30,30,.55))}
+.card.sel .head,.card.sel.dead .head{fill:var(--blood)}
+.card.sel .htag{fill:#fff}
+.card.sel .av{stroke:var(--blood);stroke-width:2}
+.card.dim{opacity:.25}
+.tog{cursor:pointer}
+.tog circle,.tog rect{fill:var(--surface);stroke:var(--card-line);stroke-width:1.6}
+.tog text{fill:var(--head-text);font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.tog:hover circle,.tog:hover rect{fill:var(--head-text)} .tog:hover text{fill:var(--surface)}
+
+/* Rail (đời) */
+#rail{position:absolute;left:0;top:0;bottom:0;width:86px;background:var(--surface);border-right:1px solid var(--line);z-index:5}
+#rail.lr{right:0;bottom:auto;width:auto;height:46px;border-right:0;border-bottom:1px solid var(--line)}
+#rail .chip{position:absolute;left:11px;width:64px;height:28px;line-height:24px;text-align:center;font-size:12px;font-weight:700;border:2px solid var(--gc);background:var(--bc);border-radius:14px;cursor:pointer;color:var(--gc)}
+#rail.lr .chip{top:9px}
+#rail .chip:hover{box-shadow:0 0 0 3px var(--accent-bg)}
+#rail .chip.on{background:var(--gc);color:var(--on-gc)}
+
+/* Overlays */
+.zoom{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:6}
+body.lr .zoom{top:60px}
+.zoom button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.zoom button:hover{border-color:var(--accent);color:var(--accent)}
+.legend{position:absolute;left:100px;bottom:12px;z-index:6;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--muted);max-width:calc(100% - 170px)}
+body.lr .legend{left:12px;max-width:calc(100% - 80px)}
+.legend .gen{display:inline-flex;align-items:center;gap:5px;color:var(--text);font-weight:600}
+.legend .gen i{width:14px;height:14px;border-radius:3px;background:var(--bc);border:2px solid var(--gc)}
+.legend .lk{display:inline-flex;align-items:center;gap:5px;color:var(--text)}
+.legend .lk i{width:20px;height:13px;border-radius:3px;background:var(--surface);border:2px solid var(--card-line)}
+.legend .lk.blood i{border-top:5px solid var(--ruot)}
+.legend .lk.dead i{background:var(--dead-bg);border-color:var(--dead-head)}
+.legend .lk b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--head-text);color:var(--surface);font-size:13px;line-height:1}
+.legend .sep{width:1px;height:16px;background:var(--line)}
+.legend .role{font-size:11px;padding:0 7px}
+.hint{position:absolute;left:100px;top:12px;font-size:12px;color:var(--muted);z-index:4;pointer-events:none}
+body.lr .hint{left:12px;top:56px}
+
+/* Tooltip */
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px 14px;max-width:320px;display:none;font-size:12.5px}
+#tip b{font-size:14px;display:block}
+#tip .m{color:var(--muted)}
+#tip .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;color:var(--on-gc);margin:3px 6px 4px 0}
+#tip div.r{margin-top:2px}
+
+/* Panel */
+#panel{width:360px;background:var(--surface);border-left:1px solid var(--line);overflow:auto;flex:none;transition:margin .25s}
+#panel.closed{margin-right:-360px}
+.p-empty{padding:40px 28px;text-align:center;color:var(--muted)}
+.p-head{display:flex;gap:14px;align-items:center;padding:20px 20px 14px;border-bottom:1px solid var(--line);position:relative;border-top:5px solid var(--gc)}
+.p-av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none;background:var(--av-bg);color:var(--head-text);border:3px solid var(--card-line);position:relative}
+.p-av.dead{background:var(--dead-bg);color:var(--dead-text)}
+.p-av .sx{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--head-text);color:var(--surface);font-size:15px;font-weight:800;display:grid;place-items:center;line-height:1;border:2px solid var(--surface)}
+.p-head h2{margin:0;font-size:18px;line-height:1.25}
+.p-head .sub{color:var(--muted);font-size:12.5px}
+.p-close{position:absolute;right:10px;top:10px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+.p-sec{padding:14px 20px;border-bottom:1px solid var(--line)}
+.p-sec h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:600}
+.kv{display:grid;grid-template-columns:104px 1fr;gap:6px 10px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;word-break:break-word}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;background:var(--accent-bg);color:var(--accent);font-weight:600}
+.pill.gen{background:var(--gc);color:var(--on-gc)}
+.pill.dead{background:var(--dead-bg);color:var(--dead-text)}
+.role{display:inline-block;padding:1px 9px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;border:1.5px solid var(--card-line);background:var(--surface);color:var(--head-text)}
+.role.blood{color:var(--ruot)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipb{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:3px 11px;cursor:pointer;font-size:13px}
+.chipb:hover{border-color:var(--accent);color:var(--accent)}
+.chipb small{color:var(--muted);margin-left:4px}
+.rel{display:grid;grid-template-columns:76px 1fr;gap:8px;margin-bottom:8px;align-items:start}
+.rel>span{color:var(--muted)}
+.p-actions{padding:14px 20px;display:flex;gap:8px;flex-wrap:wrap}
+/* Chỉnh sửa */
+.btn.danger{color:var(--blood)} .btn.danger:hover{border-color:var(--blood);color:var(--blood)}
+.btn.dirty{border-color:var(--blood);color:var(--blood);font-weight:700}
+.btn.dirty::after{content:" •"}
+.p-edit .chips .btn{height:30px;font-size:13px;padding:0 10px}
+.p-form{padding:14px 20px 4px;display:flex;flex-direction:column;gap:10px}
+.p-form .f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.p-form .f input,.p-form .f select,.p-form .f textarea{height:34px;width:100%;min-width:0;max-width:none;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 10px;font:inherit;font-size:14px}
+.p-form .f textarea{height:auto;padding:7px 10px;resize:vertical}
+.p-form .ck2{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);cursor:pointer;width:max-content}
+.p-form .ck2 input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.p-form .note{font-size:11.5px;color:var(--muted);margin-top:-4px}
+.p-form .f-err{color:var(--blood);font-size:13px}
+.p-form .f-err:empty{display:none}
+.p-form .p-actions{padding:4px 0 14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:60;display:flex;gap:14px;align-items:center;font-size:14px;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;white-space:nowrap}
+
+/* Màn hình hẹp / điện thoại */
+@media (max-width: 860px){
+  #panel{position:absolute;right:0;bottom:0;top:auto;width:100%;max-height:60%;border-left:0;border-top:1px solid var(--line);box-shadow:var(--shadow);z-index:20}
+  #panel.closed{margin:0;display:none}
+  .hint{display:none}
+  header,.toolbar{padding-left:12px;padding-right:12px}
+  .toolbar{gap:8px}
+  .field{flex:1 1 calc(50% - 8px)}
+  .field.search{flex-basis:100%}
+  select,input[type=search]{min-width:0;max-width:none;width:100%}
+  .combo-btn{width:100%;max-width:none}
+  .btns{width:100%;margin-left:0;order:-1}
+  .btns .btn{flex:1 1 0;min-width:0;padding:0 6px;font-size:13px}
+  #btnTools{display:inline-block}
+  .btn .lg{display:none} .btn .sm{display:inline}
+  .toolbar .field.opt{display:none}
+  .toolbar.open .field.opt{display:flex}
+}
+@media (max-width: 600px){
+  .stats{display:none}
+  #listView{padding:0 10px 60px}
+  .lv ul{margin-left:10px;padding-left:12px}
+  .lv-row{gap:5px 6px}
+  .lv-gen{padding:0 5px} .lv-gen .lg{display:none} .lv-gen .sm{display:inline}
+  .lv-tg{width:22px;height:22px}
+  .lv-p{padding:3px 8px 3px 4px;gap:5px}
+  header{padding-top:8px;padding-bottom:8px}
+  .legend{font-size:11px;gap:4px 10px}
+  .legend .opt{display:none}
+}
+
+/* ===== Giao diện hiện đại: nút có biểu tượng, màu nhấn chuyển sắc ===== */
+:root{--br1:#4f46e5;--br2:#0ea5e9;--brand:linear-gradient(135deg,#4f46e5 0%,#0ea5e9 100%);--br-soft:rgba(79,70,229,.10);--br-ring:0 0 0 3px rgba(79,70,229,.22)}
+@media (prefers-color-scheme: dark){:root{--br1:#818cf8;--br2:#38bdf8;--brand:linear-gradient(135deg,#6366f1 0%,#0ea5e9 100%);--br-soft:rgba(129,140,248,.14);--br-ring:0 0 0 3px rgba(129,140,248,.30)}}
+header{position:relative;background:var(--surface)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--brand);opacity:.85}
+header h1{font-weight:750;letter-spacing:.1px;background:var(--brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--br1)}
+header h1 small{-webkit-text-fill-color:var(--muted);font-weight:500}
+.stat{background:var(--surface);border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.stat b{background:var(--brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:750}
+.seg{border-radius:12px;padding:4px;background:var(--bg)}
+.seg button{display:inline-flex;align-items:center;gap:7px;border-radius:9px;padding:6px 14px;font-weight:550;transition:color .18s,background .18s,box-shadow .18s}
+.seg button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.seg button.on{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.35)}
+.toolbar{gap:12px 14px;padding:12px 20px;background:var(--surface)}
+.field label{font-size:10.5px;font-weight:650;letter-spacing:.8px}
+select,input[type=search],.combo-btn,.field label.ck{height:38px;border-radius:10px;background:var(--surface);transition:border-color .18s,box-shadow .18s}
+select:hover,input[type=search]:hover,.combo-btn:hover,.field label.ck:hover{border-color:var(--br1)}
+select:focus,input:focus,.combo-btn[aria-expanded=true]{outline:0;border-color:var(--br1);box-shadow:var(--br-ring)}
+button:focus-visible{outline:0;box-shadow:var(--br-ring)}
+.field label.ck input{accent-color:var(--br1)}
+.combo-item.act{background:var(--br-soft)}
+.btns{gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:13.5px;box-shadow:0 1px 2px rgba(16,24,40,.06);transition:transform .15s,box-shadow .18s,border-color .18s,color .18s,background .18s}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn:hover{border-color:var(--br1);color:var(--br1);background:var(--br-soft);transform:translateY(-1px);box-shadow:0 6px 16px rgba(79,70,229,.18)}
+.btn:active{transform:translateY(0);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.btn.primary{background:var(--brand);border:0;color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.38)}
+.btn.primary:hover{color:#fff;background:var(--brand);filter:brightness(1.08);box-shadow:0 8px 22px rgba(14,165,233,.40)}
+.btn.dirty{border-color:var(--blood);color:var(--blood);background:rgba(200,30,30,.07)}
+.btn.dirty:hover{border-color:var(--blood);color:var(--blood);background:rgba(200,30,30,.12)}
+.btn.dirty::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--blood);box-shadow:0 0 0 3px rgba(200,30,30,.2);animation:gp-pulse 1.6s ease-in-out infinite}
+@keyframes gp-pulse{50%{box-shadow:0 0 0 6px rgba(200,30,30,0)}}
+#btnTools[aria-expanded=true]{border-color:var(--br1);color:var(--br1);background:var(--br-soft)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:gp-spin .8s linear infinite}
+@keyframes gp-spin{to{transform:rotate(360deg)}}
+/* Nút thu phóng: khối nổi, mờ nền */
+.zoom{gap:0;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);box-shadow:var(--shadow)}
+.zoom button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:10px;background:none;box-shadow:none;transition:background .15s,color .15s}
+.zoom button+button{margin-top:2px}
+.zoom button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.zoom button:hover{background:var(--br-soft);color:var(--br1)}
+.legend{border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(16,24,40,.08)}
+@media (max-width: 860px){
+  #btnTools{display:inline-flex}
+  .btns .btn{gap:5px;padding:0 6px;font-size:12.5px}
+  .btns .btn svg{width:15px;height:15px}
+}
+@media (max-width: 480px){
+  .btns .btn svg{display:none}
+  .seg button svg{display:none}
+}
+
+/* ===== Nút màu chuyển sắc, mỗi nút một màu ===== */
+.btns .btn{--c1:#6366f1;--c2:#8b5cf6;background:linear-gradient(135deg,var(--c1),var(--c2));border:0;color:#fff;
+  box-shadow:0 4px 14px color-mix(in srgb,var(--c2) 38%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+.btns .btn:hover{color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));filter:brightness(1.08) saturate(1.1);transform:translateY(-2px);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--c2) 48%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
+.btns .btn:active{transform:translateY(0);filter:brightness(.97)}
+.btns .btn:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--c2) 45%,transparent)}
+#btnAll{--c1:#6366f1;--c2:#8b5cf6}       /* chàm → tím */
+#btnSave{--c1:#10b981;--c2:#0d9488}      /* ngọc lục bảo → xanh mòng két */
+#btnExport{--c1:#f97316;--c2:#ec4899}    /* cam → hồng */
+#btnPanel{--c1:#0ea5e9;--c2:#2563eb}     /* xanh trời → xanh dương */
+#btnTools{--c1:#64748b;--c2:#334155}     /* xám đá */
+#btnTools[aria-expanded=true]{--c1:#334155;--c2:#0f172a;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2))}
+/* Có thay đổi chưa lưu: đỏ, chấm trắng nhấp nháy */
+.btns .btn.dirty,.btns .btn.dirty:hover{--c1:#ef4444;--c2:#be123c;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.btn.dirty::after{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+@keyframes gp-pulse{50%{box-shadow:0 0 0 6px rgba(255,255,255,0)}}
+/* Ô "Ẩn dâu, rể" khi đang bật */
+.field label.ck:has(input:checked){border-color:var(--br1);background:var(--br-soft);color:var(--br1);font-weight:600}
+/* Nút thu phóng: rê chuột tô màu chuyển sắc */
+.zoom button:hover{background:var(--brand);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Gia phả<small id="subtitle"></small></h1>
+  <div class="seg" id="viewSeg" role="tablist" aria-label="Chế độ xem">
+    <button type="button" data-view="tree" class="on" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"></rect><rect x="3" y="16" width="6" height="5" rx="1.2"></rect><rect x="15" y="16" width="6" height="5" rx="1.2"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg>Sơ đồ cây</button>
+    <button type="button" data-view="list" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Danh sách</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar">
+  <div class="field opt"><label for="rootBtn">Chọn người (node cha)</label>
+    <div class="combo" id="rootCombo">
+      <button type="button" class="combo-btn" id="rootBtn" aria-haspopup="listbox" aria-expanded="false"><span id="rootLabel"></span><i>▼</i></button>
+      <div class="combo-pop" id="rootPop" hidden="">
+        <input type="search" id="rootQ" placeholder="Gõ tên để tìm (không cần dấu)…" autocomplete="off" aria-label="Tìm người">
+        <div class="combo-list" id="rootList" role="listbox"></div>
+      </div>
+    </div></div>
+  <div class="field opt"><label for="selMax">Hiển thị đến đời</label><select id="selMax"></select></div>
+  <div class="field opt"><label for="selHl">Tô sáng đời</label><select id="selHl"></select></div>
+  <div class="field opt tree-only"><label for="selOrient">Hướng cây</label>
+    <select id="selOrient">
+      <option value="auto">Tự động</option>
+      <option value="tb">Trên xuống dưới</option>
+      <option value="lr">Trái sang phải</option>
+    </select></div>
+  <div class="field opt"><label for="chkInlaw">Dâu / rể</label><label class="ck"><input type="checkbox" id="chkInlaw" checked=""><span>Ẩn dâu, rể</span></label></div>
+  <div class="field search"><label for="q">Tìm theo tên</label><input id="q" type="search" placeholder="Nhập tên (không cần dấu)…" autocomplete="off"><div class="results" id="results"></div></div>
+  <div class="btns">
+    <button class="btn" id="btnTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg><span>Tùy chọn</span></button>
+    <button class="btn" id="btnAll" title="Quay về toàn bộ gia phả, mở tất cả các nhánh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"></rect><rect x="2" y="16" width="6" height="6" rx="1.5"></rect><rect x="16" y="16" width="6" height="6" rx="1.5"></rect><path d="M12 8v4M5 16v-4h14v4"></path></svg><span class="lg">Toàn bộ gia phả</span><span class="sm">Toàn bộ</span></button>
+    <button class="btn" id="btnSave" title="Lưu dữ liệu vào file HTML (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg><span class="lg">Lưu file</span><span class="sm">Lưu</span></button>
+    <button class="btn primary tree-only" id="btnExport" title="Tải cây đang hiển thị về dạng ảnh PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg><span>Xuất ảnh</span></button>
+    <button class="btn" id="btnPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg><span>Thông tin</span></button>
+  </div>
+</div>
+
+<main>
+  <div id="canvas">
+    <svg id="svg" role="img" aria-label="Cây gia phả">
+      <defs id="defs"><clipPath id="cardclip"><rect width="118" height="86" rx="9"></rect></clipPath></defs>
+      <g id="vp"></g>
+    </svg>
+    <div id="rail"></div>
+    <div class="hint">Kéo để di chuyển · Cuộn chuột để thu phóng · Bấm ▲ / ▼ dưới thẻ để thu gọn / mở nhánh</div>
+    <div class="zoom">
+      <button id="zin" title="Phóng to" aria-label="Phóng to"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+      <button id="zout" title="Thu nhỏ" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+      <button id="zfit" title="Vừa khung (xem toàn bộ)" aria-label="Vừa khung"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div id="listView" aria-label="Danh sách gia phả"></div>
+  <aside id="panel"></aside>
+</main>
+<div id="tip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script id="gp-data">
+var data = {
+  "hoToc": "Phạm",
+  "nguoiGoc": {
+    "id": "P001",
+    "hoTen": "Ông cụ thượng: Ré",
+    "gioiTinh": "nam",
+    "conRuot": true,
+    "quanHe": "thuyTo",
+    "ngaySinh": "",
+    "ngayMat": "19xx-01-19",
+    "doi": 1,
+    "soDienThoai": null,
+    "diaChi": "Xuân Hoà, Bạch Đằng, Tiên Lãng, Hải Phòng"
+  },
+  "honNhan": [
+    {
+      "voChong": {
+        "id": "P002",
+        "hoTen": "Bà cụ thượng: Hoắn",
+        "gioiTinh": "nu",
+        "conRuot": false,
+        "quanHe": "voThuyTo",
+        "ngaySinh": "",
+        "ngayMat": "19xx-09-09",
+        "doi": 1,
+        "soDienThoai": null,
+        "diaChi": ""
+      },
+      "namKetHon": 1900,
+      "con": [
+        {
+          "id": "P003",
+          "hoTen": "Cụ lớn: Choé",
+          "gioiTinh": "nam",
+          "conRuot": true,
+          "quanHe": "conRuot",
+          "ngaySinh": "",
+          "ngayMat": "19xx-11-12",
+          "doi": 2,
+          "honNhan": [
+            {
+              "voChong": {
+                "id": "P004",
+                "hoTen": "Cụ lớn: Chít",
+                "gioiTinh": "nu",
+                "conRuot": false,
+                "quanHe": "dau",
+                "ngaySinh": "",
+                "ngayMat": "2017-12-05",
+                "doi": 2,
+                "soDienThoai": null,
+                "diaChi": ""
+              },
+              "namKetHon": 1900,
+              "con": [
+                {
+                  "id": "P005",
+                  "hoTen": "Bà Đoài",
+                  "gioiTinh": "nu",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": "",
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P006",
+                        "hoTen": "cụ ông",
+                        "gioiTinh": "nam",
+                        "conRuot": false,
+                        "quanHe": "re",
+                        "ngaySinh": "1966-12-12",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": "",
+                        "diaChi": ""
+                      },
+                      "namKetHon": 1987,
+                      "con": [
+                        {
+                          "id": "P007",
+                          "hoTen": "Con bà Đoài",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1991-05-14",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "",
+                          "diaChi": ""
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0322873467",
+                  "diaChi": "Nhà bà Đoài"
+                },
+                {
+                  "id": "P008",
+                  "hoTen": "Bà Ngảnh",
+                  "gioiTinh": "nu",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "1966-04-20",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P009",
+                        "hoTen": "cụ ông",
+                        "gioiTinh": "nam",
+                        "conRuot": false,
+                        "quanHe": "re",
+                        "ngaySinh": "1963-04-26",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": "",
+                        "diaChi": ""
+                      },
+                      "namKetHon": 1989,
+                      "con": [
+                        {
+                          "id": "P010",
+                          "hoTen": "con bà Ngảnh",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1991-05-09",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0760157150",
+                          "diaChi": ""
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0376825434",
+                  "diaChi": "Số 223 đường Quang Trung, Phường Xuân Khánh, Quận Ninh Kiều, Cần Thơ"
+                }
+              ]
+            },
+            {
+              "voChong": {
+                "id": "P011",
+                "hoTen": "Cụ bé: Đá",
+                "gioiTinh": "nu",
+                "conRuot": false,
+                "quanHe": "dau",
+                "ngaySinh": "",
+                "ngayMat": "2017-12-05",
+                "doi": 2,
+                "soDienThoai": null,
+                "diaChi": ""
+              },
+              "namKetHon": 1900,
+              "con": [
+                {
+                  "id": "P012",
+                  "hoTen": "Ông Sành",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": "",
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P013",
+                        "hoTen": "bà Tại",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "re",
+                        "ngaySinh": "1966-12-12",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": "0768994301",
+                        "diaChi": "thôn Bạch Đằng, xã Tân Mình, Hải Phòng"
+                      },
+                      "namKetHon": 1987,
+                      "con": [
+                        {
+                          "id": "P014",
+                          "hoTen": "Phạm Văn Sứ",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1991-05-14",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0906458994",
+                          "diaChi": "thôn Bạch Đằng, xã Tân Mình, Hải Phòng"
+                        },
+                        {
+                          "id": "P015",
+                          "hoTen": "Phạm Văn Thứ",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1993-02-17",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0916624752",
+                          "diaChi": "thôn Bạch Đằng, xã Tân Mình, Hải Phòng"
+                        },
+                        {
+                          "id": "P016",
+                          "hoTen": "Phạm Thị Thướng",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1993-02-17",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0916624752",
+                          "diaChi": "thôn Bạch Đằng, xã Tân Mình, Hải Phòng"
+                        },
+                        {
+                          "id": "P017",
+                          "hoTen": "Phạm Văn Thư",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1990-02-17",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0916624752",
+                          "diaChi": "thôn Bạch Đằng, xã Tân Mình, Hải Phòng"
+                        },
+                        {
+                          "id": "P018",
+                          "hoTen": "Phạm Thị Thương",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1993-02-17",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0916624752",
+                          "diaChi": "thôn Bạch Đằng, xã Tân Mình, Hải Phòng"
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0322873467",
+                  "diaChi": "Số 1 đường Nguyễn Huệ, Phường Hòa Cường, Quận Hải Châu, Đà Nẵng"
+                }
+              ]
+            }
+          ],
+          "soDienThoai": null,
+          "diaChi": "Số 98 đường Hai Bà Trưng, Phường Tân Bình, Quận Tân Bình, TP. Hồ Chí Minh"
+        }
+      ]
+    },
+    {
+      "voChong": {
+        "id": "P019",
+        "hoTen": "Bà cụ thượng bé: Nhỡ",
+        "gioiTinh": "nu",
+        "conRuot": false,
+        "quanHe": "voThuyTo",
+        "ngaySinh": "",
+        "ngayMat": "19xx-05-02",
+        "doi": 1,
+        "soDienThoai": null,
+        "diaChi": ""
+      },
+      "namKetHon": 1921,
+      "con": [
+        {
+          "id": "P020",
+          "hoTen": "Cụ Mùi",
+          "gioiTinh": "nam",
+          "conRuot": true,
+          "quanHe": "conRuot",
+          "ngaySinh": "",
+          "ngayMat": "19xx-11-09",
+          "doi": 2,
+          "honNhan": [
+            {}
+          ],
+          "soDienThoai": null,
+          "diaChi": ""
+        },
+        {
+          "id": "P021",
+          "hoTen": "Cụ Tiến",
+          "gioiTinh": "nu",
+          "conRuot": true,
+          "quanHe": "conRuot",
+          "ngaySinh": "",
+          "ngayMat": "19xx-03-01",
+          "doi": 2,
+          "honNhan": [
+            {
+              "voChong": {
+                "id": "P022",
+                "hoTen": "Cụ Gừng",
+                "gioiTinh": "nam",
+                "conRuot": false,
+                "quanHe": "re",
+                "ngaySinh": "",
+                "ngayMat": "19xx-10-23",
+                "doi": 2,
+                "soDienThoai": null,
+                "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+              },
+              "namKetHon": 1954,
+              "con": [
+                {
+                  "id": "P023",
+                  "hoTen": "ông Tới lớn",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": "?",
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P024",
+                        "hoTen": "bà Xuân",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "dau",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": "",
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P025",
+                          "hoTen": "Phạm Xuân Đến",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1980-09-20",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0356665812",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P026",
+                          "hoTen": "Phạm Văn Trình",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1979-09-20",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": null,
+                          "diaChi": "20/05/Yết Kiêu, P. Bảo Lộc, TP. Bảo Lộc, Lâm Đồng",
+                          "honNhan": [
+                            {
+                              "voChong": {
+                                "id": "P027",
+                                "hoTen": "Nguyễn Thị Xiêm",
+                                "gioiTinh": "nu",
+                                "conRuot": false,
+                                "quanHe": "dau",
+                                "ngaySinh": "1979-09-03",
+                                "ngayMat": null,
+                                "doi": 4,
+                                "soDienThoai": null,
+                                "diaChi": ""
+                              },
+                              "namKetHon": null,
+                              "con": [
+                                {
+                                  "id": "P028",
+                                  "hoTen": "Phạm Thu Hà",
+                                  "gioiTinh": "nu",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "2002-10-19",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": ""
+                                },
+                                {
+                                  "id": "P029",
+                                  "hoTen": "Phạm Hoàng Minh",
+                                  "gioiTinh": "nam",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "2012-03-07",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": ""
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "P030",
+                          "hoTen": "Phạm Văn Tuân",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": "?",
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P031",
+                          "hoTen": "Phạm Thị Quyên",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "Số 220 đường Lý Thường Kiệt, Phường Cầu Giấy, Quận Cầu Giấy, Hà Nội"
+                },
+                {
+                  "id": "P032",
+                  "hoTen": "ông Tới con",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": "2014-04-02",
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P033",
+                        "hoTen": "bà Dạy",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "dau",
+                        "ngaySinh": "",
+                        "ngayMat": "2016-12-07",
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P034",
+                          "hoTen": "Phạm Thị Liên",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1981-12-31",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0824612396",
+                          "diaChi": "Xã Vĩnh Hải, Hải Phòng",
+                          "honNhan": [
+                            {
+                              "voChong": {
+                                "id": "P035",
+                                "hoTen": "Phạm Văn Phương",
+                                "gioiTinh": "nam",
+                                "conRuot": false,
+                                "quanHe": "re",
+                                "ngaySinh": "",
+                                "ngayMat": null,
+                                "doi": 4,
+                                "soDienThoai": null,
+                                "diaChi": "Xã Vĩnh Hải, Hải Phòng"
+                              },
+                              "namKetHon": null,
+                              "con": [
+                                {
+                                  "id": "P036",
+                                  "hoTen": "Phạm Gia Bảo",
+                                  "gioiTinh": "nam",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "2010-07-06",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "Xã Vĩnh Hải, Hải Phòng"
+                                },
+                                {
+                                  "id": "P037",
+                                  "hoTen": "Phạm Phương Bảo Ngọc",
+                                  "gioiTinh": "nu",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "Xã Vĩnh Hải, Hải Phòng"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "P038",
+                          "hoTen": "Phạm Văn Hiệp",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1985-09-11",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0346975896",
+                          "diaChi": "Thôn Bạch Đằng, xã Tân Minh, Hải Phòng",
+                          "honNhan": [
+                            {
+                              "voChong": {
+                                "id": "P039",
+                                "hoTen": "Phạm Thị Hoàn",
+                                "gioiTinh": "nu",
+                                "conRuot": false,
+                                "quanHe": "dau",
+                                "ngaySinh": "",
+                                "ngayMat": null,
+                                "doi": 4,
+                                "soDienThoai": null,
+                                "diaChi": "Thôn Bạch Đằng, xã Tân Minh, Hải Phòng"
+                              },
+                              "namKetHon": null,
+                              "con": [
+                                {
+                                  "id": "P040",
+                                  "hoTen": "Phạm Trung Hiếu",
+                                  "gioiTinh": "nam",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "Thôn Bạch Đằng, xã Tân Minh, Hải Phòng"
+                                },
+                                {
+                                  "id": "P041",
+                                  "hoTen": "Phạm Thanh Trà",
+                                  "gioiTinh": "nu",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "Thôn Bạch Đằng, xã Tân Minh, Hải Phòng"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "P042",
+                          "hoTen": "Phạm Thị Hoan",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1987-09-11",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0394212988",
+                          "diaChi": "TDP3 Do Nha, phường An Dương, Hải Phòng",
+                          "honNhan": [
+                            {
+                              "voChong": {
+                                "id": "P043",
+                                "hoTen": "Phạm Văn Thắng",
+                                "gioiTinh": "nam",
+                                "conRuot": false,
+                                "quanHe": "re",
+                                "ngaySinh": "",
+                                "ngayMat": null,
+                                "doi": 4,
+                                "soDienThoai": null,
+                                "diaChi": "TDP3 Do Nha, phường An Dương, Hải Phòng"
+                              },
+                              "namKetHon": null,
+                              "con": [
+                                {
+                                  "id": "P044",
+                                  "hoTen": "Phạm Gia Hân",
+                                  "gioiTinh": "nu",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "TDP3 Do Nha, phường An Dương, Hải Phòng"
+                                },
+                                {
+                                  "id": "P045",
+                                  "hoTen": "Phạm Gia Huy",
+                                  "gioiTinh": "nam",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "TDP3 Do Nha, phường An Dương, Hải Phòng"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "P046",
+                          "hoTen": "Phạm Văn Tiệp",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1993-09-05",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0855009468",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng",
+                          "honNhan": [
+                            {
+                              "voChong": {
+                                "id": "P047",
+                                "hoTen": "Bùi Huyền Trâm",
+                                "gioiTinh": "nu",
+                                "conRuot": false,
+                                "quanHe": "dau",
+                                "ngaySinh": "",
+                                "ngayMat": null,
+                                "doi": 4,
+                                "soDienThoai": null,
+                                "diaChi": "9C/119 Trung Hành, Hải An, Hải Phòng"
+                              },
+                              "namKetHon": null,
+                              "con": [
+                                {
+                                  "id": "P048",
+                                  "hoTen": "Phạm Hà Phương",
+                                  "gioiTinh": "nu",
+                                  "conRuot": true,
+                                  "quanHe": "conRuot",
+                                  "ngaySinh": "2021-08-01",
+                                  "ngayMat": null,
+                                  "doi": 5,
+                                  "soDienThoai": null,
+                                  "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                },
+                {
+                  "id": "P049",
+                  "hoTen": "ông Tợi",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P050",
+                        "hoTen": "bà Khen",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "dau",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "An Lão"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P051",
+                          "hoTen": "Phạm Thị Trang",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1980-09-20",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0356665812",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P052",
+                          "hoTen": "Phạm Văn Tuấn",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": ""
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "An Lão"
+                },
+                {
+                  "id": "P053",
+                  "hoTen": "Cô Tởi",
+                  "gioiTinh": "nu",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P054",
+                        "hoTen": "chồng cô Tởi",
+                        "gioiTinh": "nam",
+                        "conRuot": false,
+                        "quanHe": "re",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P055",
+                          "hoTen": "Con 1",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1980-09-20",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0356665812",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P056",
+                          "hoTen": "Con 2",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": ""
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                },
+                {
+                  "id": "P057",
+                  "hoTen": "ông Hiền",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P058",
+                        "hoTen": "bà Yêu",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "dau",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P059",
+                          "hoTen": "Phạm Văn Dũng",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1992-01-01",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0356665812",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P060",
+                          "hoTen": "Phạm Văn Hùng",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1994-01-01",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": ""
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                },
+                {
+                  "id": "P061",
+                  "hoTen": "cô Tợi",
+                  "gioiTinh": "nu",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P062",
+                        "hoTen": "chú Vịnh",
+                        "gioiTinh": "nam",
+                        "conRuot": false,
+                        "quanHe": "re",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P063",
+                          "hoTen": "Phạm Thị Quyên",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1980-09-20",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0356665812",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P064",
+                          "hoTen": "Phạm Văn Du",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": ""
+                        },
+                        {
+                          "id": "P065",
+                          "hoTen": "Phạm Văn Giáp",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                },
+                {
+                  "id": "P066",
+                  "hoTen": "ông Hiến",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P067",
+                        "hoTen": "bà Thanh",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "dau",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P068",
+                          "hoTen": "Phạm Văn Huân",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1993-11-16",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0977664863",
+                          "diaChi": "Đội 5, thôn Xuân lai, xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P069",
+                          "hoTen": "Phạm Văn Huy",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1983-06-21",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0703434153",
+                          "diaChi": ""
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
+                },
+                {
+                  "id": "P070",
+                  "hoTen": "Cô Yên",
+                  "gioiTinh": "nu",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "soDienThoai": null,
+                  "diaChi": "Xã Tân Minh, Hải Phòng",
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P071",
+                        "hoTen": "Chú Nam",
+                        "gioiTinh": "nam",
+                        "conRuot": false,
+                        "quanHe": "re",
+                        "ngaySinh": "",
+                        "ngayMat": null,
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "Xã Tân Minh, Hải Phòng"
+                      },
+                      "namKetHon": null,
+                      "con": [
+                        {
+                          "id": "P072",
+                          "hoTen": "Phạm Văn Quốc",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1992-01-01",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": null,
+                          "diaChi": "Xã Tân Minh, Hải Phòng"
+                        },
+                        {
+                          "id": "P073",
+                          "hoTen": "Phạm Văn Lộc",
+                          "gioiTinh": "nam",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1996-01-01",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": null,
+                          "diaChi": "Xã Tân Minh, Hải Phòng"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "voChong": {
+                "id": "P074",
+                "hoTen": "Cụ Nhiễm",
+                "gioiTinh": "nu",
+                "conRuot": false,
+                "quanHe": "re",
+                "ngaySinh": "",
+                "ngayMat": "",
+                "doi": 2,
+                "soDienThoai": null,
+                "diaChi": "Lào Cai"
+              },
+              "namKetHon": 1954,
+              "con": [
+                {
+                  "id": "P075",
+                  "hoTen": "chú Sim",
+                  "gioiTinh": "nam",
+                  "conRuot": true,
+                  "quanHe": "conRuot",
+                  "ngaySinh": "1957-07-11",
+                  "ngayMat": null,
+                  "doi": 3,
+                  "honNhan": [
+                    {
+                      "voChong": {
+                        "id": "P076",
+                        "hoTen": "cô ...",
+                        "gioiTinh": "nu",
+                        "conRuot": false,
+                        "quanHe": "dau",
+                        "ngaySinh": "1955-03-15",
+                        "ngayMat": "2022-09-24",
+                        "doi": 3,
+                        "soDienThoai": null,
+                        "diaChi": "Lào Cai"
+                      },
+                      "namKetHon": 1978,
+                      "con": [
+                        {
+                          "id": "P077",
+                          "hoTen": "Con 1",
+                          "gioiTinh": "nu",
+                          "conRuot": true,
+                          "quanHe": "conRuot",
+                          "ngaySinh": "1980-09-20",
+                          "ngayMat": null,
+                          "doi": 4,
+                          "soDienThoai": "0356665812",
+                          "diaChi": "Số 220 đường Lý Thường Kiệt, Phường Cầu Giấy, Quận Cầu Giấy, Hà Nội"
+                        }
+                      ]
+                    }
+                  ],
+                  "soDienThoai": "0918409053",
+                  "diaChi": "Số 220 đường Lý Thường Kiệt, Phường Cầu Giấy, Quận Cầu Giấy, Hà Nội"
+                }
+              ]
+            }
+          ],
+          "soDienThoai": null,
+          "diaChi": ""
+        },
+        {
+          "id": "P078",
+          "hoTen": "Cụ Mừng",
+          "gioiTinh": "nu",
+          "conRuot": true,
+          "quanHe": "conRuot",
+          "ngaySinh": "",
+          "ngayMat": "",
+          "doi": 2,
+          "honNhan": [
+            {}
+          ],
+          "soDienThoai": null,
+          "diaChi": ""
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script>
+(function(){
+"use strict";
+/* ============ 1. Mô hình dữ liệu ============ */
+var QH = { thuyTo:"Thủy tổ", conRuot:"Con ruột", dau:"Con dâu", re:"Con rể", voThuyTo:"Vợ thủy tổ", chongThuyTo:"Chồng thủy tổ" };
+var QH_SHORT = { dau:"Dâu", re:"Rể", voThuyTo:"Vợ", chongThuyTo:"Chồng" };
+/* Ảnh chụp trang gốc (trước khi vẽ gì) để khi "Lưu file" ghi lại đúng trang này với dữ liệu mới */
+var SNAP = document.documentElement.cloneNode(true);
+var byId = {}, unitOf = {}, ROOT, ROOT_ID, MAXDOI;
+function norm(raw, role){
+  var o = {}; for (var k in raw){ if (k!=="honNhan" && k!=="con") o[k] = raw[k]; }
+  o.role = role; o.spouses = []; o.children = []; o.parents = []; o.bloodId = null; o._raw = raw;
+  if (o.conRuot == null) o.conRuot = role === "blood";
+  byId[o.id] = o; return o;
+}
+function buildUnit(raw, marriages, isRoot, list){
+  var person = norm(raw, "blood"); person._list = list;
+  if (!person.quanHe) person.quanHe = isRoot ? "thuyTo" : "conRuot";
+  var u = { person: person, marriages: [] };
+  unitOf[person.id] = u;
+  /* Bỏ qua mục hôn nhân rỗng (chưa có vợ/chồng) để không sinh ra người "undefined" */
+  (marriages||[]).filter(function(m){ return m && m.voChong; }).forEach(function(m){
+    var sp = norm(m.voChong, "spouse"); sp.bloodId = person.id; unitOf[sp.id] = u; sp._m = m; sp._hn = marriages;
+    if (!sp.quanHe){ var nu = sp.gioiTinh==="nu"; sp.quanHe = isRoot ? (nu?"voThuyTo":"chongThuyTo") : (nu?"dau":"re"); }
+    person.spouses.push({id: sp.id, year: m.namKetHon});
+    sp.spouses.push({id: person.id, year: m.namKetHon});
+    var mm = { spouse: sp, year: m.namKetHon, kids: [] };
+    (m.con||[]).forEach(function(c){
+      var cu = buildUnit(c, c.honNhan, false, m.con);
+      cu.person.parents = [person.id, sp.id];
+      person.children.push(cu.person.id); sp.children.push(cu.person.id);
+      mm.kids.push(cu);
+    });
+    u.marriages.push(mm);
+  });
+  return u;
+}
+/* Duyệt dữ liệu gốc theo thứ tự cây: người -> (vợ/chồng -> các con) */
+function walkRaw(fn){
+  (function w(p, hn){
+    fn(p);
+    (hn||[]).forEach(function(m){ if (!m) return; if (m.voChong) fn(m.voChong); (m.con||[]).forEach(function(c){ w(c, c.honNhan); }); });
+  })(data.nguoiGoc, data.honNhan);
+}
+function pad3(n){ var s = String(n); while (s.length < 3) s = "0" + s; return s; }
+function renumber(){ var n = 0; walkRaw(function(p){ p.id = "P" + pad3(++n); }); }
+function buildModel(){
+  byId = {}; unitOf = {};
+  if (!data.honNhan) data.honNhan = [];
+  ROOT = buildUnit(data.nguoiGoc, data.honNhan, true, null);
+  ROOT_ID = ROOT.person.id;
+  MAXDOI = 1; Object.keys(byId).forEach(function(id){ MAXDOI = Math.max(MAXDOI, +byId[id].doi || 1); });
+}
+
+/* ---- Bản nháp (lưu tạm trong trình duyệt) & kiểm tra id ---- */
+var DRAFT_KEY = "giapha-nhap:" + location.pathname, dirty = false, startNote = "";
+function saveDraft(){ try { localStorage.setItem(DRAFT_KEY, JSON.stringify({t: Date.now(), data: data})); } catch(e){} }
+function clearDraft(){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
+(function(){
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch(e){}
+  if (d && d.data){
+    if (JSON.stringify(d.data) === JSON.stringify(data)) clearDraft();
+    else {
+      var t = new Date(d.t), hm = ("0"+t.getHours()).slice(-2) + ":" + ("0"+t.getMinutes()).slice(-2) + " ngày " + t.getDate() + "/" + (t.getMonth()+1);
+      if (confirm("Có bản chỉnh sửa chưa lưu vào file (sửa lúc " + hm + ").\n\nOK: khôi phục bản đang sửa dở\nCancel: bỏ bản nháp, dùng dữ liệu trong file")){
+        data = d.data; dirty = true; startNote = "Đã khôi phục bản đang sửa dở. Bấm \"Lưu file\" để ghi vào file.";
+      } else clearDraft();
+    }
+  }
+  var seen = {}, bad = false;
+  walkRaw(function(p){ if (!p.id || seen[p.id]) bad = true; seen[p.id] = 1; });
+  if (bad){ renumber(); dirty = true; startNote = "Có mã (id) bị trùng hoặc thiếu nên đã tự đánh lại. Bấm \"Lưu file\" để ghi vào file."; }
+})();
+buildModel();
+
+function hasKids(u){ return u.marriages.some(function(m){ return m.kids.length; }); }
+function unitDesc(u){ var n=0; u.marriages.forEach(function(m){ m.kids.forEach(function(k){ n += 1 + unitDesc(k); }); }); return n; }
+
+/* ============ 2. Tiện ích ============ */
+function $(s){ return document.querySelector(s); }
+var NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e); return e;
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmtDate(s){ if (!s) return ""; if (s==="?") return "không rõ"; var p = s.split("-"); return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : s; }
+function yr(s){ return s ? s.slice(0,4) : ""; }
+/* Ngày / tháng mất (ngày giỗ): "01/12"; chưa rõ ngày -> "?/12"; không rõ cả hai -> "" */
+function dayMonth(s){
+  var p = (s||"").split("-"); if (p.length !== 3) return "";
+  var d = /^\d{2}$/.test(p[2]) ? p[2] : "?", m = /^\d{2}$/.test(p[1]) ? p[1] : "?";
+  return d === "?" && m === "?" ? "" : d + "/" + m;
+}
+/* Ngày gọn: bỏ phần ngày / tháng chưa rõ (xx) -> "12/11/1990", "11/1990", "1990" */
+function shortDate(s){
+  if (!s || s==="?") return "không rõ";
+  var p = s.split("-"); if (p.length !== 3) return s;
+  if (/x/i.test(p[1])) return p[0];
+  if (/x/i.test(p[2])) return p[1] + "/" + p[0];
+  return p[2] + "/" + p[1] + "/" + p[0];
+}
+function ageOf(p){
+  var s = p.ngaySinh || "", m = p.ngayMat || "";
+  if (!/^\d{4}/.test(s) || (p.ngayMat && !/^\d{4}/.test(m))) return null;   // chưa rõ năm -> không tính tuổi
+  var b = new Date(s), e = p.ngayMat ? new Date(m) : new Date();
+  if (isNaN(b) || isNaN(e)) return (p.ngayMat ? +m.slice(0,4) : new Date().getFullYear()) - +s.slice(0,4);
+  var a = e.getFullYear() - b.getFullYear();
+  if ((e.getMonth()-b.getMonth())*100 + (e.getDate()-b.getDate()) < 0) a--; return a;
+}
+function initial(p){ var w = p.hoTen.split(" "); return w[w.length-1].charAt(0).toUpperCase(); }
+function short(s, n){ return s.length>n ? s.slice(0,n-1)+"…" : s; }
+function bandVar(g){ return "var(--b" + (((g-1)%7)+1) + ")"; }
+function genVar(g){ return "var(--g" + (((g-1)%7)+1) + ")"; }
+function genColor(g){ return getComputedStyle(document.documentElement).getPropertyValue("--g" + (((g-1)%7)+1)).trim(); }
+function roleText(p){
+  if (p.role==="spouse"){ var b = byId[p.bloodId]; return (QH[p.quanHe]||"") + " · " + (p.gioiTinh==="nu"?"vợ":"chồng") + " của " + b.hoTen; }
+  if (!p.parents.length) return "Thủy tổ (người đứng đầu gia phả)";
+  var pr = parentsOf(p);
+  return (p.gioiTinh==="nam"?"Con trai":"Con gái") + " của " + pr.cha.hoTen + " và " + pr.me.hoTen;
+}
+function parentsOf(p){
+  if (!p.parents.length) return {};
+  var a = byId[p.parents[0]], b = byId[p.parents[1]];
+  return a.gioiTinh==="nam" ? {cha:a, me:b} : {cha:b, me:a};
+}
+
+/* ============ 3. Trạng thái & bố cục ============ */
+// Thẻ: rộng CW, cao CH. "Chiều rộng nhánh" (breadth) và "chiều sâu đời" (depth) được tính trừu tượng
+// rồi đổi sang toạ độ x,y theo hướng cây (trên xuống: x=breadth, y=depth; trái sang phải: x=depth, y=breadth).
+var CW=118, CH=86;
+var GAP=14, SG=32, GG=40, DG=68, RG=44, GCOL=26, TRUNK=16, WRAP=4, GRIDCOLS=3, PADB=40, PADD=40;
+var BS, DS; // kích thước thẻ theo chiều breadth / depth
+var isMobile = function(){ return window.innerWidth < 768; };
+var state = { rootId: ROOT_ID, maxGen: MAXDOI, hl: 0, sel: null, open: {}, closed: {}, orient: "auto", hideInlaw: true, view: "tree" };
+try { if (localStorage.getItem("giapha-view") === "list") state.view = "list"; } catch(e){}
+function isTB(){ return state.orient==="tb" || (state.orient==="auto" && !isMobile()); }
+
+var L, pos, posA, cardEls, edgeEls, rowsAt, dpos, span, maxD;
+
+function shown(u){
+  var id = u.person.id;
+  if (state.closed[id]) return false;
+  if (state.open[id]) return true;
+  return u.person.doi < state.maxGen;
+}
+function measure(u, d){
+  u.d = d; maxD = Math.max(maxD, d);
+  u.show = shown(u) && hasKids(u);
+  u.groups = u.marriages.map(function(m){
+    var kids = u.show ? m.kids.map(function(k){ return measure(k, d+1); }) : [];
+    var g = { m: m, kids: kids, w: 0, grid: false };
+    if (!kids.length) return g;
+    var allLeaf = kids.every(function(k){ return !k.show; });
+    // Khi ẩn dâu / rể: tối đa 2 con một hàng; bình thường: lưới 3 cột khi quá WRAP con
+    var wrap = state.hideInlaw ? 2 : WRAP, gcols = state.hideInlaw ? 2 : GRIDCOLS;
+    if (allLeaf && kids.length > wrap){
+      // Nhiều con chưa mở nhánh -> xếp lưới nhiều hàng
+      g.grid = true; g.cols = Math.min(gcols, kids.length); g.rows = Math.ceil(kids.length / g.cols);
+      g.cell = Math.max.apply(null, kids.map(function(k){ return k.w; }));
+      g.w = TRUNK + g.cols*g.cell + (g.cols-1)*GCOL;
+      rowsAt[d+1] = Math.max(rowsAt[d+1]||1, g.rows);
+    } else {
+      g.w = kids.reduce(function(s,k){ return s+k.w; }, 0) + GAP*(kids.length-1);
+    }
+    return g;
+  });
+  var n = state.hideInlaw ? 1 : 1 + u.marriages.length;
+  u.uw = n*BS + (n-1)*SG;
+  var gs = u.groups.filter(function(g){ return g.w>0; });
+  u.cw = gs.reduce(function(s,g){ return s+g.w; }, 0) + GG*Math.max(0, gs.length-1);
+  u.w = Math.max(u.uw, u.cw);
+  return u;
+}
+function addNode(p, b, dp, d){
+  var x = isTB() ? b : dp, y = isTB() ? dp : b;
+  L.nodes.push({p:p, x:x, y:y}); pos[p.id] = {x:x, y:y, d:d}; posA[p.id] = {b:b, dp:dp};
+}
+function place(u, b0, dp){
+  var P = u.person, n = u.marriages.length;
+  var ub = b0 + (u.w-u.uw)/2, cards;
+  if (state.hideInlaw){
+    addNode(P, ub, dp, u.d);
+    u.marriages.forEach(function(m){ m.ab = ub + BS/2; });
+    n = -1;
+  }
+  else if (n===0) cards = [P];
+  else if (n===1) cards = [P, u.marriages[0].spouse];
+  else { cards = [u.marriages[0].spouse, P]; for (var i=1;i<n;i++) cards.push(u.marriages[i].spouse); }
+  if (cards) cards.forEach(function(p,i){ addNode(p, ub + i*(BS+SG), dp, u.d); });
+  if (n >= 0) u.marriages.forEach(function(m,i){
+    var a = (n===1||i===0) ? 0 : i;
+    var b1 = ub + a*(BS+SG) + BS;
+    m.ab = b1 + SG/2;
+    L.links.push({b1:b1, b2:b1+SG, dp:dp+DS/2, ab:m.ab});
+  });
+  if (hasKids(u)){
+    var pa = posA[P.id];
+    L.togs.push({id:P.id, b:pa.b+BS/2, dp:dp+DS+12, open:u.show, n:unitDesc(u), g:P.doi});
+  }
+  var cb = b0 + (u.w-u.cw)/2, gi = 0, cd = dpos[u.d+1];
+  u.groups.forEach(function(g){
+    if (!g.w) return;
+    var mid = cd - DG/2 + (gi%2)*8 - 4, start = [g.m.ab, state.hideInlaw ? dp+DS : dp+DS/2];
+    if (!g.grid){
+      var kb = cb;
+      g.kids.forEach(function(k){ place(k, kb, cd); kb += k.w + GAP; });
+      g.kids.forEach(function(k){
+        var c = posA[k.person.id], cx = c.b + BS/2;
+        L.edges.push({ to:k.person.id, g:k.person.doi, pts:[start, [g.m.ab, mid], [cx, mid], [cx, c.dp]] });
+      });
+    } else {
+      g.kids.forEach(function(k, i){
+        var col = i % g.cols, row = Math.floor(i / g.cols);
+        place(k, cb + TRUNK + col*(g.cell+GCOL), cd + row*(DS+RG));
+        var c = posA[k.person.id], pts;
+        if (row===0){ pts = [start, [g.m.ab, mid], [c.b+BS/2, mid], [c.b+BS/2, c.dp]]; }
+        else {
+          var tb = c.b - (col===0 ? TRUNK/2 : GCOL/2);
+          pts = [start, [g.m.ab, mid], [tb, mid], [tb, c.dp+DS/2], [c.b, c.dp+DS/2]];
+        }
+        L.edges.push({ to:k.person.id, g:k.person.doi, pts:pts });
+      });
+    }
+    cb += g.w + GG; gi++;
+  });
+}
+function mapPts(pts){
+  return pts.map(function(p,i){ var x = isTB()?p[0]:p[1], y = isTB()?p[1]:p[0]; return (i?"L":"M")+x+","+y; }).join(" ");
+}
+
+/* ============ 4. Vẽ ============ */
+var svg = $("#svg"), vp = $("#vp"), cv = $("#canvas"), rail = $("#rail");
+var tf = {x:0, y:0, k:1}, bounds = {w:0, h:0, rows:0, rg:1}, lastTB = null;
+
+function render(opts){
+  opts = opts || {};
+  var keep = null;
+  var kf = opts.keepFrom || opts.keep;
+  if (kf && pos && pos[kf]) keep = { id: opts.keep || kf, sx: pos[kf].x*tf.k + tf.x, sy: pos[kf].y*tf.k + tf.y };
+  var tb = isTB(); lastTB = tb;
+  document.body.classList.toggle("lr", !tb); rail.classList.toggle("lr", !tb);
+  BS = tb ? CW : CH; DS = tb ? CH : CW;
+  var ru = unitOf[state.rootId];
+  rowsAt = {}; maxD = 0;
+  measure(ru, 0);
+  dpos = []; span = [];
+  for (var d=0; d<=maxD; d++){
+    span[d] = DS + ((rowsAt[d]||1)-1)*(DS+RG);
+    dpos[d] = d===0 ? PADD : dpos[d-1] + span[d-1] + DG;
+  }
+  L = {nodes:[], links:[], edges:[], togs:[]}; pos = {}; posA = {}; cardEls = {}; edgeEls = {};
+  place(ru, PADB, dpos[0]);
+  var Btot = ru.w + PADB*2, Dtot = dpos[maxD] + span[maxD] + PADD;
+  bounds = { w: tb?Btot:Dtot, h: tb?Dtot:Btot, rows: maxD+1, rg: ru.person.doi };
+
+  vp.innerHTML = "";
+  var gb = el("g", {}, vp), ge = el("g", {}, vp), gl = el("g", {}, vp), gc = el("g", {}, vp), gt = el("g", {}, vp);
+  for (var r=0; r<=maxD; r++){
+    var d0 = dpos[r] - DG/2, d1 = dpos[r] + span[r] + DG/2, gen = bounds.rg + r;
+    var a = tb ? {x:0, y:d0, width:Btot, height:d1-d0} : {x:d0, y:0, width:d1-d0, height:Btot};
+    a["class"] = "band"; a["data-g"] = gen; a.style = "fill:" + bandVar(gen) + ";--gc:" + genVar(gen);
+    el("rect", a, gb);
+  }
+  L.edges.forEach(function(e){
+    var p = el("path", {"class":"edge", d:mapPts(e.pts), "data-to":e.to, style:"--gc:"+genVar(e.g)}, ge);
+    (edgeEls[e.to] = edgeEls[e.to] || []).push(p);
+  });
+  L.links.forEach(function(k){
+    var g = el("g", {"class":"link"}, gl);
+    var p1 = tb ? [k.b1, k.dp] : [k.dp, k.b1], p2 = tb ? [k.b2, k.dp] : [k.dp, k.b2], pc = tb ? [k.ab, k.dp] : [k.dp, k.ab];
+    el("line", {x1:p1[0], y1:p1[1], x2:p2[0], y2:p2[1]}, g);
+    el("circle", {cx:pc[0], cy:pc[1], r:4.5}, g);
+  });
+  L.nodes.forEach(function(n){ cardEls[n.p.id] = drawCard(gc, n.p, n.x, n.y); });
+  L.togs.forEach(function(t){
+    var x = tb ? t.b : t.dp, y = tb ? t.dp : t.b;
+    var g = el("g", {"class":"tog"+(t.open?" open":""), "data-tog":t.id, "data-g":t.g, transform:"translate("+x+","+y+")", style:"--gc:"+genVar(t.g)}, gt);
+    el("title", {}, g).textContent = t.open ? "Thu gọn nhánh" : "Mở nhánh (" + t.n + " con cháu)";
+    if (t.open){ el("circle", {r:10}, g); el("text", {}, g).textContent = tb ? "▲" : "◀"; }
+    else {
+      var lab = (tb ? "▼ " : "▶ ") + t.n, w = 18 + lab.length*6.5;
+      el("rect", {x:-w/2, y:-11, width:w, height:22, rx:11}, g); el("text", {}, g).textContent = lab;
+    }
+  });
+  if (state.view === "list") renderList();
+  buildRail(); syncSelectors(); applyHl(); applySel();
+  if (keep && pos[keep.id]){
+    tf.x = keep.sx - pos[keep.id].x*tf.k; tf.y = keep.sy - pos[keep.id].y*tf.k; applyTf(false);
+  } else fit(false, isMobile() ? 0.55 : 0.5);
+}
+function roleName(p){
+  switch (p.quanHe){
+    case "thuyTo": return "Thủy tổ";
+    case "voThuyTo": return "Vợ thủy tổ";
+    case "chongThuyTo": return "Chồng thủy tổ";
+    case "dau": return "Con dâu";
+    case "re": return "Con rể";
+    default: return p.gioiTinh==="nam" ? "Con trai" : "Con gái";
+  }
+}
+function sexSign(p){ return p.gioiTinh==="nam" ? "+" : "−"; }
+function roleHtml(p){
+  return "<span class='role "+(p.conRuot?"blood":"inlaw")+"'>"+sexSign(p)+" "+esc(roleName(p))+"</span>";
+}
+function drawCard(parent, p, x, y){
+  var cls = "card " + p.gioiTinh + (p.conRuot ? " blood" : " inlaw") + (p.ngayMat ? " dead" : "");
+  var g = el("g", {"class":cls, "data-id":p.id, "data-g":p.doi, transform:"translate("+x+","+y+")", style:"--gc:"+genVar(p.doi)}, parent);
+  el("rect", {"class":"box", width:CW, height:CH, rx:9}, g);
+  // Thanh tiêu đề: vai trò (trái) + đời (phải)
+  el("rect", {"class":"head", width:CW, height:16, "clip-path":"url(#cardclip)"}, g);
+  /* Không ghi chữ vai trò trên thanh tiêu đề thẻ (con ruột nhận biết bằng thanh xanh) */
+  /* Ảnh đại diện: sau này thay vòng tròn + chữ cái bằng <image href="..."> cùng vị trí (cx=CW/2, cy=44, r=16) */
+  el("circle", {"class":"av", cx:CW/2, cy:35, r:13}, g);
+  el("text", {"class":"ini", x:CW/2, y:36}, g).textContent = initial(p);
+  // Dấu giới tính: + nam, − nữ
+  var sx = el("g", {"class":"sx", transform:"translate("+(CW/2+11)+",45)"}, g);
+  el("circle", {r:6.5}, sx); el("text", {y:-0.5}, sx).textContent = sexSign(p);
+  el("text", {"class":"nm", x:CW/2, y:63}, g).textContent = short(p.hoTen, 19);
+  /* Người đã mất: chỉ ngày mất · người còn sống: chỉ năm sinh */
+  var dm = p.ngayMat ? dayMonth(p.ngayMat) : "";
+  el("text", {"class":"yr" + (dm ? " dm" : ""), x:CW/2, y:77}, g).textContent = p.ngayMat
+    ? (dm || "Mất: chưa rõ ngày")
+    : (yr(p.ngaySinh) || "?");
+  return g;
+}
+
+/* ---- Thanh "Đời" ---- */
+function buildRail(){
+  rail.innerHTML = "";
+  for (var r=0; r<bounds.rows; r++){
+    var c = document.createElement("button");
+    var g = bounds.rg + r;
+    c.className = "chip"; c.textContent = "Đời " + g; c.dataset.g = g; c.dataset.r = r;
+    c.title = "Tô sáng đời " + g; c.style.setProperty("--gc", genVar(g)); c.style.setProperty("--bc", bandVar(g));
+    rail.appendChild(c);
+  }
+  updateRail();
+}
+function updateRail(){
+  var tb = isTB();
+  // Khi thu nhỏ nhiều, các cột đời sát nhau -> thu hẹp nhãn để không chồng lên nhau
+  var stepPx = (dpos.length > 1 ? dpos[1]-dpos[0] : 999) * tf.k;
+  var w = tb ? 64 : Math.max(34, Math.min(64, stepPx - 6));
+  Array.prototype.forEach.call(rail.children, function(c){
+    var r = +c.dataset.r, center = dpos[r] + DS/2;
+    c.textContent = w < 54 ? "Đ" + c.dataset.g : "Đời " + c.dataset.g;
+    c.style.width = w + "px";
+    if (tb){ c.style.top = (center*tf.k + tf.y - 14) + "px"; c.style.left = ""; }
+    else { c.style.left = (center*tf.k + tf.x - w/2) + "px"; c.style.top = ""; }
+    c.classList.toggle("on", state.hl === +c.dataset.g);
+  });
+}
+rail.addEventListener("click", function(e){
+  var c = e.target.closest(".chip"); if (!c) return;
+  var g = +c.dataset.g; state.hl = (state.hl===g) ? 0 : g; applyHl(); syncSelectors(); updateRail();
+});
+
+/* ---- Kéo / thu phóng ---- */
+/* Giữ cây trong khung: mép trái/phải (trên/dưới) của cây không vượt quá mép khung */
+function clampTf(){
+  if (!bounds.w || !cv.clientWidth) return;
+  var tb = isTB(), M = 12;
+  var offX = tb ? 86 : 0, offY = tb ? 0 : 46;            // chừa chỗ thanh "Đời"
+  var w = bounds.w*tf.k, h = bounds.h*tf.k;
+  var ax = offX + M, bx = cv.clientWidth - M - w;
+  var ay = offY + M, by = cv.clientHeight - M - h;
+  tf.x = Math.min(Math.max(tf.x, Math.min(ax, bx)), Math.max(ax, bx));
+  tf.y = Math.min(Math.max(tf.y, Math.min(ay, by)), Math.max(ay, by));
+}
+function applyTf(anim){
+  clampTf();
+  vp.classList.toggle("anim", !!anim);
+  vp.style.transform = "translate("+tf.x+"px,"+tf.y+"px) scale("+tf.k+")";
+  updateRail();
+}
+function fit(anim, minK){
+  var tb = isTB(), vw = cv.clientWidth, vh = cv.clientHeight;
+  var offX = tb ? 90 : 10, offY = tb ? 10 : 52;
+  var aw = vw - offX - 20, ah = vh - offY - 20;
+  var k = Math.min(aw/bounds.w, ah/bounds.h);
+  k = Math.max(minK||0.05, Math.min(k, 1));
+  tf.k = k;
+  var rp = pos[state.rootId];
+  if (bounds.w*k <= aw) tf.x = offX + (aw - bounds.w*k)/2 + 10;
+  else tf.x = tb ? offX + aw/2 - (rp.x+CW/2)*k : offX + 10 - (rp.x - PADD)*k;
+  if (bounds.h*k <= ah) tf.y = offY + (ah - bounds.h*k)/2 + 10;
+  else tf.y = tb ? offY + 30 - (rp.y - PADD)*k : offY + ah/2 - (rp.y+CH/2)*k;
+  applyTf(anim);
+}
+function zoomAt(f, px, py, anim){
+  var nk = Math.max(0.05, Math.min(2.5, tf.k*f)); f = nk/tf.k;
+  tf.x = px - (px-tf.x)*f; tf.y = py - (py-tf.y)*f; tf.k = nk; applyTf(anim);
+}
+cv.addEventListener("wheel", function(e){
+  e.preventDefault();
+  var r = cv.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY*0.0015), e.clientX-r.left, e.clientY-r.top, false);
+}, {passive:false});
+// Kéo bằng chuột / 1 ngón, phóng to thu nhỏ bằng 2 ngón
+var drag = null, moved = false, pts = {}, pinch = null;
+svg.addEventListener("pointerdown", function(e){
+  pts[e.pointerId] = {x:e.clientX, y:e.clientY};
+  var ids = Object.keys(pts);
+  if (ids.length === 2){
+    var a = pts[ids[0]], b = pts[ids[1]];
+    pinch = { dist: Math.hypot(a.x-b.x, a.y-b.y), k: tf.k }; drag = null; moved = true; return;
+  }
+  if (e.button!==0 && e.pointerType==="mouse") return;
+  drag = {x:e.clientX, y:e.clientY, tx:tf.x, ty:tf.y}; moved = false;
+});
+window.addEventListener("pointermove", function(e){
+  if (pts[e.pointerId]) pts[e.pointerId] = {x:e.clientX, y:e.clientY};
+  if (pinch){
+    var ids = Object.keys(pts); if (ids.length < 2) return;
+    var a = pts[ids[0]], b = pts[ids[1]], r = cv.getBoundingClientRect();
+    var f = (pinch.k * Math.hypot(a.x-b.x, a.y-b.y) / pinch.dist) / tf.k;
+    zoomAt(f, (a.x+b.x)/2 - r.left, (a.y+b.y)/2 - r.top, false); return;
+  }
+  if (!drag) return;
+  var dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+  if (!moved && Math.abs(dx)+Math.abs(dy) > 5){ moved = true; cv.classList.add("drag"); hideTip(); }
+  if (moved){ tf.x = drag.tx+dx; tf.y = drag.ty+dy; applyTf(false); drag.x = e.clientX; drag.y = e.clientY; drag.tx = tf.x; drag.ty = tf.y; }
+});
+function endPtr(e){ delete pts[e.pointerId]; if (Object.keys(pts).length < 2) pinch = null; drag = null; cv.classList.remove("drag"); }
+window.addEventListener("pointerup", endPtr);
+window.addEventListener("pointercancel", endPtr);
+$("#zin").onclick  = function(){ zoomAt(1.3, cv.clientWidth/2, cv.clientHeight/2, true); };
+$("#zout").onclick = function(){ zoomAt(1/1.3, cv.clientWidth/2, cv.clientHeight/2, true); };
+$("#zfit").onclick = function(){ fit(true); };
+window.addEventListener("resize", function(){
+  if (state.orient==="auto" && isTB() !== lastTB) render(); else updateRail();
+});
+function centerOn(id){
+  if (state.view === "list"){
+    var r = listEl.querySelector(".lv-p[data-id='" + id + "']");
+    if (r) r.scrollIntoView({block: "center", behavior: "smooth"});
+    return;
+  }
+  var p = pos[id]; if (!p) return;
+  var k = Math.max(tf.k, 0.85);
+  tf.k = k; tf.x = cv.clientWidth/2 - (p.x+CW/2)*k; tf.y = cv.clientHeight/2 - (p.y+CH/2)*k; applyTf(true);
+}
+
+/* ---- Tô sáng đời & chọn người ---- */
+function applyHl(){
+  var h = state.hl;
+  Object.keys(cardEls).forEach(function(id){ cardEls[id].classList.toggle("dim", !!h && byId[id].doi !== h); });
+  Object.keys(edgeEls).forEach(function(id){ edgeEls[id].forEach(function(p){ p.classList.toggle("dim", !!h && byId[id].doi !== h); }); });
+  Array.prototype.forEach.call(vp.querySelectorAll(".link"), function(l){ l.classList.toggle("dim", !!h); });
+  Array.prototype.forEach.call(vp.querySelectorAll(".tog"), function(t){ t.classList.toggle("dim", !!h && +t.dataset.g !== h); });
+  Array.prototype.forEach.call(listEl.querySelectorAll(".lv-i"), function(li){ li.classList.toggle("dim", !!h && +li.dataset.g !== h); });
+  Array.prototype.forEach.call(vp.querySelectorAll(".band"), function(b){
+    b.classList.toggle("on", !!h && +b.dataset.g === h); b.classList.toggle("off", !!h && +b.dataset.g !== h); });
+}
+function chainOf(id){
+  var out = [], p = byId[id];
+  if (p && p.role==="spouse") p = byId[p.bloodId];
+  while (p){ out.push(p.id); p = p.parents.length ? byId[p.parents[0]] : null; }
+  return out;
+}
+function applySel(){
+  Object.keys(cardEls).forEach(function(id){ cardEls[id].classList.remove("sel","anc"); });
+  Object.keys(edgeEls).forEach(function(id){ edgeEls[id].forEach(function(p){ p.classList.remove("hl"); }); });
+  Array.prototype.forEach.call(listEl.querySelectorAll(".lv-p"), function(x){ x.classList.toggle("sel", x.dataset.id === state.sel); });
+  if (!state.sel) return;
+  chainOf(state.sel).forEach(function(id){
+    if (cardEls[id]) cardEls[id].classList.add("anc");
+    (edgeEls[id]||[]).forEach(function(p){ p.classList.add("hl"); p.parentNode.appendChild(p); });
+  });
+  if (cardEls[state.sel]){ cardEls[state.sel].classList.add("sel"); cardEls[state.sel].parentNode.appendChild(cardEls[state.sel]); }
+}
+function select(id){ state.sel = id; applySel(); showPanel(id); }
+function toggleBranch(id){
+  var u = unitOf[id];
+  if (u.show){ state.closed[id] = 1; delete state.open[id]; }
+  else { state.open[id] = 1; delete state.closed[id]; }
+  render({keep:id});
+}
+function focusPerson(id){
+  var chain = chainOf(id);
+  if (chain.indexOf(state.rootId) < 0) state.rootId = ROOT_ID;
+  var need = !pos[id];
+  if (state.hideInlaw && byId[id].role==="spouse"){ state.hideInlaw = false; chkInlaw.checked = false; need = true; }
+  chain.slice(1).forEach(function(a){ if (!unitOf[a].show){ state.open[a] = 1; delete state.closed[a]; need = true; } });
+  if (need) render();
+  select(id); centerOn(id);
+}
+
+/* ============ 4b. Danh sách thụt lề ============ */
+var listEl = $("#listView");
+function lvDate(p){
+  if (p.ngayMat){ var dm = dayMonth(p.ngayMat); return dm ? "Mất <b>" + dm + "</b>" : "Đã mất"; }
+  return "Sinh " + (yr(p.ngaySinh) || "?");
+}
+function lvPerson(p){
+  return "<span class='lv-p " + (p.conRuot ? "blood" : "inlaw") + (p.ngayMat ? " dead" : "") + "' data-id='" + p.id + "' tabindex='0' role='button'>"
+    + "<b class='sx'>" + sexSign(p) + "</b><span class='nm'>" + esc(p.hoTen) + "</span></span>";
+}
+function lvItem(u){
+  var p = u.person, kids = hasKids(u), open = kids && shown(u);
+  var h = "<li class='lv-i' data-g='" + p.doi + "'><div class='lv-row'>";
+  h += kids ? "<button type='button' class='lv-tg' data-lvtog='" + p.id + "' aria-expanded='" + open + "' title='" + (open ? "Thu gọn" : "Mở") + "'>" + (open ? "▼" : "▶") + "</button>"
+            : "<span class='lv-tg'></span>";
+  h += "<span class='lv-gen' style='--gc:" + genVar(p.doi) + ";--bc:" + bandVar(p.doi) + "'><span class='lg'>Đời </span><span class='sm'>Đ</span>" + p.doi + "</span>";
+  h += lvPerson(p);
+  if (!state.hideInlaw) u.marriages.forEach(function(m){ h += "<span class='lv-amp'>&amp;</span>" + lvPerson(m.spouse); });
+  if (kids && !open) h += "<span class='lv-cnt'>" + unitDesc(u) + " con cháu</span>";
+  h += "</div>";
+  if (open){
+    var withKids = u.marriages.filter(function(m){ return m.kids.length; });
+    h += "<ul role='group'>";
+    withKids.forEach(function(m){
+      if (withKids.length > 1 && !state.hideInlaw) h += "<li class='lv-grp'>Con với " + esc(m.spouse.hoTen) + "</li>";
+      m.kids.forEach(function(k){ h += lvItem(k); });
+    });
+    h += "</ul>";
+  }
+  return h + "</li>";
+}
+function renderList(){
+  var ru = unitOf[state.rootId], st = listEl.scrollTop;
+  var h = "<div class='lv-bar'><button type='button' class='btn' data-lv='open'>Mở tất cả</button><button type='button' class='btn' data-lv='close'>Thu gọn tất cả</button>";
+  h += "<span class='lv-sum'>" + (state.rootId === ROOT_ID ? "Toàn bộ gia phả" : "Nhánh của " + esc(ru.person.hoTen)) + " · " + (unitDesc(ru) + 1) + " người huyết thống</span></div>";
+  h += "<ul class='lv' role='tree'>" + lvItem(ru) + "</ul>";
+  listEl.innerHTML = h; listEl.scrollTop = st;
+}
+listEl.addEventListener("click", function(e){
+  var b = e.target.closest("[data-lv]");
+  if (b){
+    state.open = {}; state.closed = {};
+    state.maxGen = b.dataset.lv === "open" ? MAXDOI : byId[state.rootId].doi;
+    render(); return;
+  }
+  var tg = e.target.closest("[data-lvtog]"); if (tg){ toggleBranch(tg.dataset.lvtog); return; }
+  var p = e.target.closest(".lv-p"); if (p) select(p.dataset.id);
+});
+listEl.addEventListener("keydown", function(e){
+  var p = e.target.closest(".lv-p"); if (p && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); select(p.dataset.id); }
+});
+listEl.addEventListener("pointerover", function(e){
+  if (e.pointerType === "touch") return;
+  var c = e.target.closest(".lv-p"); if (!c) return;
+  tip.innerHTML = tipHtml(byId[c.dataset.id]); tip.style.display = "block"; moveTip(e);
+});
+listEl.addEventListener("pointermove", function(e){ if (tip.style.display === "block") moveTip(e); });
+listEl.addEventListener("pointerout", function(e){ var c = e.target.closest(".lv-p"); if (c && !(e.relatedTarget && c.contains(e.relatedTarget))) hideTip(); });
+listEl.addEventListener("scroll", hideTip);
+function setView(v){
+  state.view = v; hideTip();
+  try { localStorage.setItem("giapha-view", v); } catch(e){}
+  document.body.classList.toggle("view-list", v === "list");
+  Array.prototype.forEach.call(document.querySelectorAll("#viewSeg button"), function(b){
+    var on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on);
+  });
+  render();
+  if (state.sel) centerOn(state.sel);
+}
+$("#viewSeg").addEventListener("click", function(e){ var b = e.target.closest("button[data-view]"); if (b && b.dataset.view !== state.view) setView(b.dataset.view); });
+
+/* ============ 5. Tooltip ============ */
+var tip = $("#tip");
+function tipHtml(p){
+  var h = "<b>"+esc(p.hoTen)+"</b><span class='tag' style='background:"+genVar(p.doi)+"'>Đời "+p.doi+" · "+(p.gioiTinh==="nam"?"Nam":"Nữ")+"</span>"+roleHtml(p);
+  var a = ageOf(p);
+  h += "<div class='r'>Sinh: "+(fmtDate(p.ngaySinh)||"chưa rõ")+"</div>";
+  h += "<div class='r'>"+(p.ngayMat ? "Mất: "+fmtDate(p.ngayMat)+(a!=null?" <span class='m'>(thọ "+a+" tuổi)</span>":"") : "<span class='m'>Còn sống"+(a!=null?" · "+a+" tuổi":"")+"</span>")+"</div>";
+  if (p.soDienThoai) h += "<div class='r'>☎ "+esc(p.soDienThoai)+"</div>";
+  h += "<div class='r m'>⌂ "+esc(p.diaChi||"—")+"</div>";
+  h += "<div class='r m' style='margin-top:6px;font-size:11px'>Bấm để xem đầy đủ</div>";
+  return h;
+}
+function moveTip(e){
+  var w = tip.offsetWidth, h = tip.offsetHeight, x = e.clientX+16, y = e.clientY+16;
+  if (x+w > innerWidth-8) x = e.clientX-w-16;
+  if (y+h > innerHeight-8) y = e.clientY-h-16;
+  tip.style.left = Math.max(8,x)+"px"; tip.style.top = Math.max(8,y)+"px";
+}
+function hideTip(){ tip.style.display = "none"; }
+svg.addEventListener("pointerover", function(e){
+  if ((drag && moved) || e.pointerType==="touch") return;
+  var c = e.target.closest(".card"); if (!c) return;
+  tip.innerHTML = tipHtml(byId[c.dataset.id]); tip.style.display = "block"; moveTip(e);
+});
+svg.addEventListener("pointermove", function(e){ if (tip.style.display==="block") moveTip(e); });
+svg.addEventListener("pointerout", function(e){ var c = e.target.closest(".card"); if (c && !(e.relatedTarget && c.contains(e.relatedTarget))) hideTip(); });
+svg.addEventListener("click", function(e){
+  if (moved){ moved = false; return; }
+  var t = e.target.closest(".tog"); if (t){ hideTip(); toggleBranch(t.dataset.tog); return; }
+  var c = e.target.closest(".card"); if (c){ hideTip(); select(c.dataset.id); }
+});
+
+/* ============ 6. Bảng chi tiết ============ */
+var panel = $("#panel");
+function chip(id, note){
+  var p = byId[id];
+  return "<button class='chipb' data-go='"+id+"'>"+esc(p.hoTen)+"<small>"+(note||yr(p.ngaySinh))+"</small></button>";
+}
+function showPanel(id){
+  var p = byId[id]; panel.classList.remove("closed");
+  var par = parentsOf(p), isBlood = p.role==="blood";
+  panel.style.setProperty("--gc", genVar(p.doi));
+  var h = "<div class='p-head'><div class='p-av "+(p.conRuot?"blood":"inlaw")+(p.ngayMat?" dead":"")+"'>"+esc(initial(p))+"<span class='sx'>"+sexSign(p)+"</span></div><div><h2>"+esc(p.hoTen)+"</h2><div class='sub'>"+esc(roleText(p))+"</div></div><button class='p-close' data-close='1' aria-label='Đóng'>×</button></div>";
+  var canChild = !isBlood || unitOf[id].marriages.length;
+  h += "<div class='p-sec p-edit'><div class='chips'>";
+  h += "<button class='btn' data-edit='"+id+"'>✎ Sửa</button>";
+  h += "<button class='btn' data-addchild='"+id+"'"+(canChild?"":" disabled title='Cần thêm vợ/chồng trước'")+">+ Thêm con</button>";
+  if (isBlood) h += "<button class='btn' data-addsp='"+id+"'>+ Thêm "+(p.gioiTinh==="nam"?"vợ":"chồng")+"</button>";
+  if (id !== ROOT_ID) h += "<button class='btn danger' data-del='"+id+"'>Xoá</button>";
+  h += "</div>"+(canChild?"":"<div style='font-size:12px;color:var(--muted);margin-top:6px'>Muốn thêm con, hãy thêm vợ/chồng trước.</div>")+"</div>";
+  h += "<div class='p-sec'><h3>Thông tin cá nhân</h3><dl class='kv'>";
+  h += "<dt>Mã</dt><dd>"+esc(p.id)+"</dd>";
+  h += "<dt>Đời</dt><dd><span class='pill gen'>Đời thứ "+p.doi+"</span></dd>";
+  h += "<dt>Quan hệ</dt><dd>"+roleHtml(p)+" <span style='color:var(--muted);font-size:12px'>"+(p.conRuot?"huyết thống":"không cùng huyết thống")+"</span></dd>";
+  h += "<dt>Giới tính</dt><dd>"+(p.gioiTinh==="nam"?"Nam":"Nữ")+"</dd>";
+  var a = ageOf(p);
+  h += "<dt>Ngày sinh</dt><dd>"+(fmtDate(p.ngaySinh)||"—")+"</dd>";
+  h += "<dt>Ngày mất</dt><dd>"+(p.ngayMat ? fmtDate(p.ngayMat) : "—")+"</dd>";
+  h += "<dt>Tình trạng</dt><dd>"+(p.ngayMat ? "<span class='pill dead'>Đã mất"+(a!=null?" · thọ "+a+" tuổi":"")+"</span>" : "<span class='pill'>Còn sống"+(a!=null?" · "+a+" tuổi":"")+"</span>")+"</dd>";
+  h += "</dl></div>";
+  h += "<div class='p-sec'><h3>Liên hệ</h3><dl class='kv'>";
+  h += "<dt>Điện thoại</dt><dd>"+(p.soDienThoai ? "<a href='tel:"+esc(p.soDienThoai)+"' style='color:inherit'>"+esc(p.soDienThoai)+"</a>" : "—")+"</dd>";
+  h += "<dt>Địa chỉ</dt><dd>"+esc(p.diaChi||"—")+"</dd></dl></div>";
+  h += "<div class='p-sec'><h3>Quan hệ gia đình</h3>";
+  if (par.cha) h += "<div class='rel'><span>Cha</span><div class='chips'>"+chip(par.cha.id)+"</div></div>";
+  if (par.me)  h += "<div class='rel'><span>Mẹ</span><div class='chips'>"+chip(par.me.id)+"</div></div>";
+  if (p.spouses.length){
+    h += "<div class='rel'><span>"+(p.gioiTinh==="nam"?"Vợ":"Chồng")+"</span><div class='chips'>"+p.spouses.map(function(s){ return chip(s.id, "kết hôn "+s.year); }).join("")+"</div></div>";
+  }
+  if (p.children.length) h += "<div class='rel'><span>Con ("+p.children.length+")</span><div class='chips'>"+p.children.map(function(c){ return chip(c); }).join("")+"</div></div>";
+  if (isBlood){ var dc = unitDesc(unitOf[p.id]); h += "<div class='rel'><span>Con cháu</span><div>"+(dc ? dc+" người (huyết thống)" : "Không có")+"</div></div>"; }
+  if (!p.spouses.length && p.parents.length) h += "<div class='rel'><span>Hôn nhân</span><div>Chưa lập gia đình</div></div>";
+  h += "</div><div class='p-actions'>";
+  if (isBlood && p.children.length && state.rootId !== p.id) h += "<button class='btn primary' data-root='"+p.id+"'>Xem cây từ người này</button>";
+  if (isBlood && p.children.length) h += "<button class='btn' data-tog='"+p.id+"'>"+(unitOf[p.id].show?"Thu gọn nhánh":"Mở nhánh")+"</button>";
+  if (!isBlood) h += "<button class='btn' data-go='"+p.bloodId+"'>Đến "+(p.gioiTinh==="nu"?"chồng":"vợ")+" (huyết thống)</button>";
+  h += "<button class='btn' data-center='"+id+"'>Căn giữa</button></div>";
+  panel.innerHTML = h;
+}
+function resetPanel(){
+  panel.innerHTML = "<div class='p-empty'><div style='font-size:34px'>👪</div><p><b>Chưa chọn ai</b></p><p>Rê chuột vào một thẻ để xem nhanh, hoặc bấm vào thẻ để xem đầy đủ thông tin, quan hệ và liên hệ.</p></div>";
+}
+panel.addEventListener("click", function(e){
+  var t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.close){ panel.classList.add("closed"); return; }
+  if (t.dataset.go) focusPerson(t.dataset.go);
+  if (t.dataset.center) centerOn(t.dataset.center);
+  if (t.dataset.root) setRoot(t.dataset.root, t.dataset.root);
+  if (t.dataset.tog){ toggleBranch(t.dataset.tog); showPanel(t.dataset.tog); }
+  if (t.dataset.edit) showForm(t.dataset.edit, "edit");
+  if (t.dataset.addchild) showForm(t.dataset.addchild, "child");
+  if (t.dataset.addsp) showForm(t.dataset.addsp, "spouse");
+  if (t.dataset.del) delPerson(t.dataset.del);
+  if (t.dataset.cancel){ if (byId[t.dataset.cancel]) showPanel(t.dataset.cancel); else resetPanel(); }
+});
+panel.addEventListener("change", function(e){
+  if (e.target.name === "daMat") panel.querySelector(".mat").style.display = e.target.checked ? "" : "none";
+});
+panel.addEventListener("submit", submitForm);
+$("#btnTools").onclick = function(){ var tb = $(".toolbar"); tb.classList.toggle("open"); this.setAttribute("aria-expanded", tb.classList.contains("open")); };
+$("#btnPanel").onclick = function(){ panel.classList.toggle("closed"); };
+window.addEventListener("keydown", function(e){
+  var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
+  if (e.key==="Escape" && !typing){ panel.classList.add("closed"); state.sel=null; applySel(); }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); saveFile(); }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !typing){ e.preventDefault(); undo(); }
+});
+
+/* ============ 7. Bộ chọn & tìm kiếm ============ */
+var selMax = $("#selMax"), selHl = $("#selHl"), selOrient = $("#selOrient");
+/* ---- Ô "Chọn người" có tìm kiếm ---- */
+var rootItems = [], rootAct = -1;
+var rootBtn = $("#rootBtn"), rootPop = $("#rootPop"), rootQ = $("#rootQ"), rootList = $("#rootList");
+function buildRootOptions(){
+  rootItems = [];
+  (function walk(u, depth){
+    if (hasKids(u) || u===ROOT) rootItems.push({ id: u.person.id, depth: depth, p: u.person });
+    u.marriages.forEach(function(m){ m.kids.forEach(function(k){ walk(k, depth+1); }); });
+  })(ROOT, 0);
+  if (!rootPop.hidden) renderRootList();
+}
+function hlMatch(name, f){
+  if (!f) return esc(name);
+  var i = fold(name).indexOf(f);
+  return i < 0 ? esc(name) : esc(name.slice(0, i)) + "<mark>" + esc(name.slice(i, i + f.length)) + "</mark>" + esc(name.slice(i + f.length));
+}
+function renderRootList(){
+  var f = fold(rootQ.value.trim());
+  var items = rootItems.filter(function(it){ return !f || fold(it.p.hoTen).indexOf(f) >= 0; });
+  rootList.innerHTML = items.length ? items.map(function(it, i){
+    var pad = f ? 8 : 8 + it.depth * 18;
+    return "<div class='combo-item" + (it.id === state.rootId ? " cur" : "") + "' role='option' data-id='" + it.id + "' data-i='" + i + "' style='padding-left:" + pad + "px'>"
+      + (it.depth && !f ? "<span class='tr'>└─</span>" : "") + "<span>" + hlMatch(it.p.hoTen, f) + "</span><small>Đời " + it.p.doi + "</small></div>";
+  }).join("") : "<div class='combo-empty'>Không tìm thấy</div>";
+  var cur = items.map(function(it){ return it.id; }).indexOf(state.rootId);
+  setRootAct(f ? (items.length ? 0 : -1) : cur);
+}
+function setRootAct(i){
+  var els = rootList.querySelectorAll(".combo-item");
+  rootAct = Math.max(-1, Math.min(i, els.length - 1));
+  Array.prototype.forEach.call(els, function(e, k){ e.classList.toggle("act", k === rootAct); });
+  if (els[rootAct]) els[rootAct].scrollIntoView({block: "nearest"});
+}
+function openRoot(){
+  rootPop.hidden = false; rootBtn.setAttribute("aria-expanded", "true");
+  rootQ.value = ""; renderRootList(); rootQ.focus();
+}
+function closeRoot(){ rootPop.hidden = true; rootBtn.setAttribute("aria-expanded", "false"); }
+function pickRoot(id){ closeRoot(); if (id) setRoot(id, id); }
+rootBtn.onclick = function(){ if (rootPop.hidden) openRoot(); else closeRoot(); };
+rootQ.addEventListener("input", renderRootList);
+rootQ.addEventListener("keydown", function(e){
+  var els = rootList.querySelectorAll(".combo-item");
+  if (e.key === "ArrowDown"){ e.preventDefault(); setRootAct(rootAct + 1); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); setRootAct(rootAct - 1); }
+  else if (e.key === "Enter"){ e.preventDefault(); if (els[rootAct]) pickRoot(els[rootAct].dataset.id); }
+  else if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeRoot(); rootBtn.focus(); }
+});
+rootList.addEventListener("click", function(e){ var it = e.target.closest(".combo-item"); if (it) pickRoot(it.dataset.id); });
+rootList.addEventListener("mousemove", function(e){ var it = e.target.closest(".combo-item"); if (it && +it.dataset.i !== rootAct) setRootAct(+it.dataset.i); });
+document.addEventListener("pointerdown", function(e){ if (!rootPop.hidden && !e.target.closest("#rootCombo")) closeRoot(); });
+function syncSelectors(){
+  var rp = byId[state.rootId];
+  $("#rootLabel").textContent = rp.hoTen + " — Đời " + rp.doi;
+  var rg = bounds.rg, o = "";
+  for (var g=rg; g<=MAXDOI; g++) o += "<option value='"+g+"'>"+(g===MAXDOI ? "Tất cả (đến đời "+g+")" : "Đến đời "+g)+"</option>";
+  selMax.innerHTML = o; selMax.value = state.maxGen;
+  var h = "<option value='0'>Không tô sáng</option>";
+  for (var g2=rg; g2<=MAXDOI; g2++) h += "<option value='"+g2+"'>Đời "+g2+"</option>";
+  selHl.innerHTML = h; selHl.value = state.hl;
+  selOrient.value = state.orient;
+}
+function setRoot(id, selectId){
+  state.rootId = id;
+  var rg = byId[id].doi;
+  state.maxGen = Math.max(state.maxGen, rg);
+  if (state.hl && state.hl < rg) state.hl = 0;
+  state.sel = selectId || state.sel;
+  render();
+  if (state.sel && !pos[state.sel]) state.sel = null;
+  applySel(); if (state.sel) showPanel(state.sel);
+}
+selMax.onchange  = function(){ state.maxGen = +selMax.value; state.open = {}; state.closed = {}; if (state.hl > state.maxGen) state.hl = 0; render(); if (state.sel && !pos[state.sel]) state.sel = null; applySel(); };
+selHl.onchange   = function(){ state.hl = +selHl.value; applyHl(); updateRail(); };
+var chkInlaw = $("#chkInlaw");
+chkInlaw.onchange = function(){
+  state.hideInlaw = chkInlaw.checked;
+  if (state.hideInlaw && state.sel && byId[state.sel].role==="spouse") state.sel = byId[state.sel].bloodId;
+  render(); applySel();
+};
+selOrient.onchange = function(){ state.orient = selOrient.value; render(); if (state.sel && pos[state.sel]) centerOn(state.sel); };
+$("#btnAll").onclick = function(){ state.rootId = ROOT_ID; state.maxGen = MAXDOI; state.open = {}; state.closed = {}; state.hl = 0; render(); };
+
+var q = $("#q"), results = $("#results");
+function fold(t){ return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d"); }
+function search(){
+  var s = q.value.trim();
+  if (!s){ results.classList.remove("on"); return; }
+  var f = fold(s);
+  var hits = Object.keys(byId).map(function(id){ return byId[id]; }).filter(function(p){ return fold(p.hoTen).indexOf(f) >= 0; }).slice(0, 10);
+  results.innerHTML = hits.length ? hits.map(function(p){
+    return "<button data-go='"+p.id+"'><span>"+esc(p.hoTen)+"</span><small>Đời "+p.doi+" · "+esc(QH[p.quanHe]||"")+"</small></button>";
+  }).join("") : "<div style='padding:10px 12px;color:var(--muted)'>Không tìm thấy</div>";
+  results.classList.add("on");
+}
+q.addEventListener("input", search);
+q.addEventListener("focus", search);
+results.addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  results.classList.remove("on"); q.value = ""; q.blur(); focusPerson(b.dataset.go);
+});
+document.addEventListener("click", function(e){ if (!e.target.closest(".search")) results.classList.remove("on"); });
+
+/* ============ 8. Xuất ảnh PNG ============ */
+var STYLE_PROPS = ["fill","fill-opacity","stroke","stroke-width","stroke-dasharray","stroke-opacity","stroke-linejoin","opacity","font-family","font-size","font-weight","text-anchor","dominant-baseline"];
+function inlineStyles(src, dst){
+  if (src.nodeType !== 1) return;
+  var cs = getComputedStyle(src), s = "";
+  STYLE_PROPS.forEach(function(p){ var v = cs.getPropertyValue(p); if (v) s += p + ":" + v + ";"; });
+  dst.setAttribute("style", s);
+  for (var i=0; i<src.childNodes.length; i++) inlineStyles(src.childNodes[i], dst.childNodes[i]);
+}
+function exportPng(){
+  var btn = $("#btnExport"), label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = "<span class='spin'></span><span>Đang xuất…</span>"; hideTip();
+  function done(){ btn.disabled = false; btn.innerHTML = label; }
+  var saved = { hl: state.hl, sel: state.sel };
+  state.hl = 0; state.sel = null; applyHl(); applySel();
+  var str, W, H;
+  try {
+    var tb = isTB(), head = 92, lw = tb ? 104 : 0, lh = tb ? 0 : 54;
+    W = Math.ceil(bounds.w + lw); H = Math.ceil(bounds.h + head + lh);
+    var bcs = getComputedStyle(document.body), font = bcs.fontFamily;
+    var rootCs = getComputedStyle(document.documentElement);
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("xmlns", NS); s.setAttribute("width", W); s.setAttribute("height", H); s.setAttribute("viewBox", "0 0 "+W+" "+H);
+    el("rect", {width:W, height:H, fill:bcs.backgroundColor}, s);
+    s.appendChild($("#defs").cloneNode(true));
+    var txt = rootCs.getPropertyValue("--text").trim(), mut = rootCs.getPropertyValue("--muted").trim();
+    el("text", {x:24, y:42, "font-size":24, "font-weight":700, fill:txt, "font-family":font}, s).textContent = $("#title").firstChild.nodeValue;
+    var rp = byId[state.rootId];
+    el("text", {x:24, y:68, "font-size":13, fill:mut, "font-family":font}, s).textContent =
+      (state.rootId===ROOT_ID ? $("#subtitle").textContent : "Nhánh của " + rp.hoTen + " (đời " + rp.doi + ")");
+    var now = new Date();
+    el("text", {x:W-24, y:42, "font-size":12, fill:mut, "font-family":font, "text-anchor":"end"}, s).textContent =
+      "Xuất ngày " + ("0"+now.getDate()).slice(-2) + "/" + ("0"+(now.getMonth()+1)).slice(-2) + "/" + now.getFullYear();
+    for (var r=0; r<bounds.rows; r++){
+      var g = bounds.rg + r, center = dpos[r] + DS/2, col = genColor(g);
+      var x = tb ? 16 : lw + center - 36, y = tb ? head + center - 14 : head + 12;
+      el("rect", {x:x, y:y, width:72, height:28, rx:14, fill:col}, s);
+      el("text", {x:x+36, y:y+19, "font-size":13, "font-weight":700, fill:rootCs.getPropertyValue("--on-gc").trim(), "text-anchor":"middle", "font-family":font}, s).textContent = "Đời " + g;
+    }
+    var cg = el("g", {transform:"translate("+lw+","+(head+lh)+")"}, s);
+    Array.prototype.forEach.call(vp.childNodes, function(n){ var c = n.cloneNode(true); inlineStyles(n, c); cg.appendChild(c); });
+    Array.prototype.forEach.call(cg.querySelectorAll(".tog.open, title"), function(n){ n.parentNode.removeChild(n); });
+    str = new XMLSerializer().serializeToString(s);
+  } catch (err) { console.error(err); alert("Không xuất được ảnh: " + err.message); }
+  state.hl = saved.hl; state.sel = saved.sel; applyHl(); applySel();
+  if (!str){ done(); return; }
+  var img = new Image();
+  img.onload = function(){
+    var sc = Math.min(2, 16000/Math.max(W,H), Math.sqrt(1.2e8/(W*H)));
+    var c = document.createElement("canvas"); c.width = Math.round(W*sc); c.height = Math.round(H*sc);
+    var ctx = c.getContext("2d"); ctx.scale(sc, sc); ctx.drawImage(img, 0, 0, W, H);
+    c.toBlob(function(b){
+      if (!b){ alert("Ảnh quá lớn để xuất. Hãy thu gọn bớt nhánh rồi thử lại."); done(); return; }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = "cay-gia-pha" + (state.rootId===ROOT_ID ? "" : "-" + fold(byId[state.rootId].hoTen).replace(/\s+/g,"-")) + ".png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000); done();
+    }, "image/png");
+  };
+  img.onerror = function(){ alert("Không xuất được ảnh."); done(); };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(str);
+}
+$("#btnExport").onclick = exportPng;
+
+/* ============ 9. Khởi tạo ============ */
+function refreshHeader(){
+  var all = Object.keys(byId).map(function(id){ return byId[id]; });
+  /* Họ tộc: lấy data.hoToc nếu có, không thì lấy họ phổ biến nhất trong các con ruột của thủy tổ */
+  var sur = data.hoToc, cnt = {};
+  if (!sur){
+    data.honNhan.forEach(function(m){ (m.con||[]).forEach(function(c){ var h=c.hoTen.split(" ")[0]; cnt[h]=(cnt[h]||0)+1; }); });
+    sur = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; })[0] || data.nguoiGoc.hoTen.split(" ")[0];
+  }
+  $("#title").firstChild.nodeValue = "Gia phả họ " + sur;
+  $("#subtitle").textContent = "Thủy tổ: " + data.nguoiGoc.hoTen + " (" + (yr(data.nguoiGoc.ngaySinh)||"?") + " – " + (yr(data.nguoiGoc.ngayMat)||"nay") + ")";
+  var alive = all.filter(function(p){ return !p.ngayMat; }).length;
+  var ruot = all.filter(function(p){ return p.conRuot; }).length;
+  var st = [[all.length,"Thành viên"],[MAXDOI,"Đời"],[ruot,"Con ruột"],[all.length-ruot,"Dâu / rể"],[alive,"Còn sống"],[all.length-alive,"Đã mất"]];
+  $("#stats").innerHTML = st.map(function(s){ return "<div class='stat'><b>"+s[0]+"</b><span>"+s[1]+"</span></div>"; }).join("");
+  var lg = "";
+  for (var g=1; g<=MAXDOI; g++) lg += "<span class='gen' style='--gc:"+genVar(g)+";--bc:"+bandVar(g)+"'><i></i>Đời "+g+"</span>";
+  lg += "<span class='sep'></span>";
+  lg += "<span class='lk blood'><i></i>Con ruột</span><span class='lk'><i></i>Dâu / rể</span><span class='lk dead'><i></i>Đã mất</span>";
+  lg += "<span class='sep'></span><span class='lk'><b>+</b>Nam</span><span class='lk'><b>−</b>Nữ</span>";
+  $("#legend").innerHTML = lg;
+}
+
+/* ============ 10. Chỉnh sửa dữ liệu ============ */
+var undoStack = [];
+function pushUndo(label){ undoStack.push({s: JSON.stringify(data), label: label}); if (undoStack.length > 50) undoStack.shift(); }
+function idOfRaw(raw){ if (!raw) return null; for (var id in byId) if (byId[id]._raw === raw) return id; return null; }
+function spouseRole(isRoot, g){ return isRoot ? (g==="nu" ? "voThuyTo" : "chongThuyTo") : (g==="nu" ? "dau" : "re"); }
+function pad2(x){ x = x.toLowerCase(); return x.length===1 ? (x==="x" ? "xx" : "0"+x) : x; }
+/* Nhận: 05/03/1950 · 5-3-1950 · xx/03/19xx · 03/1950 · 1950 · 1950-03-05  -> lưu dạng yyyy-mm-dd (chưa rõ thì "xx") */
+function parseDate(v){
+  v = (v||"").trim(); if (!v) return "";
+  var Y = "(\\d{4}|\\d{2}xx|\\dxxx|xxxx)", D = "(\\d{1,2}|xx?)", S = "[/.\\-]", m, d, mo, y;
+  if ((m = new RegExp("^"+D+S+D+S+Y+"$", "i").exec(v))){ d = m[1]; mo = m[2]; y = m[3]; }
+  else if ((m = new RegExp("^"+Y+"-"+D+"-"+D+"$", "i").exec(v))){ y = m[1]; mo = m[2]; d = m[3]; }
+  else if ((m = new RegExp("^"+D+S+Y+"$", "i").exec(v))){ d = "xx"; mo = m[1]; y = m[2]; }
+  else if ((m = new RegExp("^"+Y+"$", "i").exec(v))){ d = "xx"; mo = "xx"; y = m[1]; }
+  else return false;
+  if (/^\d+$/.test(d) && (+d < 1 || +d > 31)) return false;
+  if (/^\d+$/.test(mo) && (+mo < 1 || +mo > 12)) return false;
+  return y.toLowerCase() + "-" + pad2(mo) + "-" + pad2(d);
+}
+function toInput(s){ return !s || s==="?" ? "" : fmtDate(s); }
+function newId(){
+  var mx = 0;
+  walkRaw(function(p){ var m = /^P(\d+)$/.exec(p.id||""); if (m) mx = Math.max(mx, +m[1]); });
+  return "P" + pad3(mx + 1);
+}
+function countRaw(p){
+  var n = 1;
+  (p.honNhan||[]).forEach(function(m){ if (m && m.voChong) n++; (m && m.con || []).forEach(function(c){ n += countRaw(c); }); });
+  return n;
+}
+function stateRefs(){
+  function r(id){ return id && byId[id] ? byId[id]._raw : null; }
+  return { root: r(state.rootId), sel: r(state.sel),
+    open: Object.keys(state.open).map(r).filter(Boolean), closed: Object.keys(state.closed).map(r).filter(Boolean) };
+}
+function restoreRefs(s){
+  state.rootId = idOfRaw(s.root) || ROOT_ID;
+  if (byId[state.rootId].role !== "blood") state.rootId = ROOT_ID;
+  state.sel = idOfRaw(s.sel);
+  state.open = {}; s.open.forEach(function(x){ var i = idOfRaw(x); if (i) state.open[i] = 1; });
+  state.closed = {}; s.closed.forEach(function(x){ var i = idOfRaw(x); if (i) state.closed[i] = 1; });
+}
+function refreshAll(o){
+  refreshHeader(); buildRootOptions();
+  render({keepFrom: o.keepFrom, keep: o.keep});
+  if (state.sel && byId[state.sel]) showPanel(state.sel);
+  else { state.sel = null; resetPanel(); }
+  applySel();
+}
+/* Sau khi sửa dữ liệu gốc: dựng lại mô hình, giữ nguyên người đang chọn / nhánh đang mở, vẽ lại */
+function commit(o){
+  o = o || {};
+  var refs = stateRefs(), wasAll = state.maxGen >= MAXDOI, keepFrom = idOfRaw(o.keep);
+  if ("focus" in o) refs.sel = o.focus;
+  if (o.open){ refs.open.push(o.open); refs.closed = refs.closed.filter(function(x){ return x !== o.open; }); }
+  buildModel(); restoreRefs(refs);
+  if (wasAll || state.maxGen > MAXDOI) state.maxGen = MAXDOI;
+  if (state.hl > MAXDOI) state.hl = 0;
+  if (!o.clean){ setDirty(true); saveDraft(); }
+  refreshAll({keepFrom: keepFrom, keep: idOfRaw(o.keep)});
+}
+function undo(){
+  var u = undoStack.pop();
+  if (!u){ toast("Không còn thao tác nào để hoàn tác."); return; }
+  var wasAll = state.maxGen >= MAXDOI, sel = state.sel, root = state.rootId;
+  data = JSON.parse(u.s);
+  buildModel();
+  state.rootId = byId[root] && byId[root].role==="blood" ? root : ROOT_ID;
+  state.sel = byId[sel] ? sel : null;
+  [state.open, state.closed].forEach(function(o){ Object.keys(o).forEach(function(id){ if (!byId[id]) delete o[id]; }); });
+  if (wasAll || state.maxGen > MAXDOI) state.maxGen = MAXDOI;
+  setDirty(true); saveDraft();
+  refreshAll({keep: state.sel});
+  toast("Đã hoàn tác: " + u.label);
+}
+
+function fld(label, name, val, extra){
+  return "<label class='f'><span>"+label+"</span><input name='"+name+"' value='"+esc(val==null?"":val)+"' "+(extra||"")+"></label>";
+}
+function showForm(id, mode){
+  var p = byId[id]; if (!p) return;
+  panel.classList.remove("closed"); hideTip();
+  var isEdit = mode==="edit", src = isEdit ? p : {}, nam = p.gioiTinh==="nam";
+  var bloodP = p.role==="blood" ? p : byId[p.bloodId];
+  var title = isEdit ? "Sửa thông tin" : mode==="child" ? "Thêm con" : "Thêm " + (nam ? "vợ" : "chồng");
+  var sub = isEdit ? p.hoTen : mode==="spouse" ? "cho " + p.hoTen : "";
+  var g0 = isEdit ? p.gioiTinh : mode==="spouse" ? (nam ? "nu" : "nam") : "nam";
+  var h = "<div class='p-head'><div><h2>"+title+"</h2><div class='sub'>"+esc(sub)+"</div></div><button class='p-close' data-close='1' aria-label='Đóng'>×</button></div>";
+  h += "<form class='p-form' data-mode='"+mode+"' data-id='"+id+"' autocomplete='off' novalidate>";
+  if (mode==="child"){
+    var ms = unitOf[bloodP.id].marriages, fixed = p.role==="spouse" ? p._m : null;
+    var opts = ms.map(function(m, i){
+      return "<option value='"+i+"'"+(fixed && m.spouse._raw===fixed ? " selected" : "")+">"+esc(bloodP.hoTen)+" & "+esc(m.spouse.hoTen)+"</option>";
+    }).join("");
+    h += "<label class='f'><span>Con của</span><select name='m'"+(ms.length<2?" disabled":"")+">"+opts+"</select></label>";
+  }
+  h += fld("Họ tên *", "hoTen", src.hoTen, "required");
+  h += "<label class='f'><span>Giới tính</span><select name='gioiTinh'><option value='nam'"+(g0==="nam"?" selected":"")+">Nam</option><option value='nu'"+(g0==="nu"?" selected":"")+">Nữ</option></select></label>";
+  h += fld("Ngày sinh", "ngaySinh", toInput(src.ngaySinh), "placeholder='vd: 05/03/1950 · xx/xx/19xx · 1950'");
+  h += "<label class='ck2'><input type='checkbox' name='daMat'"+(src.ngayMat?" checked":"")+"> Đã mất</label>";
+  h += "<div class='mat'"+(src.ngayMat?"":" style='display:none'")+">"+fld("Ngày mất", "ngayMat", toInput(src.ngayMat), "placeholder='để trống nếu không rõ'")+"</div>";
+  if ((isEdit && p.role==="spouse") || mode==="spouse")
+    h += fld("Năm kết hôn", "namKetHon", isEdit && p._m.namKetHon != null ? p._m.namKetHon : "", "inputmode='numeric' placeholder='vd: 1948'");
+  h += fld("Điện thoại", "soDienThoai", src.soDienThoai, "inputmode='tel'");
+  h += "<label class='f'><span>Địa chỉ</span><textarea name='diaChi' rows='2'>"+esc(isEdit ? (src.diaChi||"") : (p.diaChi||""))+"</textarea></label>";
+  h += "<div class='note'>Ngày chưa rõ có thể ghi \"xx\", ví dụ xx/xx/19xx.</div>";
+  h += "<div class='f-err'></div>";
+  h += "<div class='p-actions'><button type='submit' class='btn primary'>"+(isEdit ? "Áp dụng" : "Thêm")+"</button><button type='button' class='btn' data-cancel='"+id+"'>Huỷ</button></div></form>";
+  panel.innerHTML = h;
+  panel.scrollTop = 0;
+  if (!isMobile()) panel.querySelector("[name=hoTen]").focus();
+}
+function submitForm(e){
+  e.preventDefault();
+  var f = e.target, mode = f.dataset.mode, p = byId[f.dataset.id]; if (!p) return;
+  function v(n){ var x = f.elements[n]; return x ? x.value.trim() : ""; }
+  function err(m){ f.querySelector(".f-err").textContent = m; }
+  var name = v("hoTen"); if (!name) return err("Cần nhập họ tên.");
+  var ns = parseDate(v("ngaySinh")); if (ns === false) return err("Ngày sinh không đúng dạng. Ví dụ: 05/03/1950, xx/xx/19xx hoặc 1950.");
+  var dead = f.elements.daMat.checked, nm = dead ? parseDate(v("ngayMat")) : null;
+  if (nm === false) return err("Ngày mất không đúng dạng. Ví dụ: 05/03/1990, xx/xx/19xx hoặc 1990.");
+  if (dead && !nm) nm = "?";
+  var nk = v("namKetHon"); if (nk && !/^\d{4}$/.test(nk)) return err("Năm kết hôn cần đủ 4 chữ số, ví dụ 1948.");
+  var info = { hoTen: name, gioiTinh: v("gioiTinh"), ngaySinh: ns || "", ngayMat: nm || null, soDienThoai: v("soDienThoai") || null, diaChi: v("diaChi") };
+  function newPerson(extra){
+    return { id: newId(), hoTen: info.hoTen, gioiTinh: info.gioiTinh, conRuot: extra.conRuot, quanHe: extra.quanHe,
+             ngaySinh: info.ngaySinh, ngayMat: info.ngayMat, doi: extra.doi, soDienThoai: info.soDienThoai, diaChi: info.diaChi };
+  }
+  if (mode === "edit"){
+    pushUndo("sửa " + p.hoTen);
+    var r = p._raw; Object.keys(info).forEach(function(k){ r[k] = info[k]; });
+    if (p.role === "spouse"){ r.quanHe = spouseRole(p.bloodId === ROOT_ID, info.gioiTinh); p._m.namKetHon = nk ? +nk : null; }
+    commit({focus: r, keep: r});
+    toast("Đã cập nhật " + name + ".", true);
+  } else if (mode === "child"){
+    var bloodP = p.role==="blood" ? p : byId[p.bloodId];
+    var ms = unitOf[bloodP.id].marriages, mi = f.elements.m ? +f.elements.m.value : 0;
+    var m = ms[mi] && ms[mi].spouse._m; if (!m) return err("Chưa có vợ/chồng để gắn con.");
+    pushUndo("thêm con " + name);
+    var child = newPerson({conRuot: true, quanHe: "conRuot", doi: (+bloodP.doi || 1) + 1});
+    (m.con || (m.con = [])).push(child);
+    commit({focus: child, keep: bloodP._raw, open: bloodP._raw});
+    toast("Đã thêm " + name + " (đời " + child.doi + ").", true);
+  } else {
+    var isRoot = p.id === ROOT_ID, hn = isRoot ? data.honNhan : (p._raw.honNhan || (p._raw.honNhan = []));
+    for (var i = hn.length - 1; i >= 0; i--) if (!hn[i] || (!hn[i].voChong && !(hn[i].con||[]).length)) hn.splice(i, 1);
+    pushUndo("thêm " + (p.gioiTinh==="nam" ? "vợ " : "chồng ") + name);
+    var sp = newPerson({conRuot: false, quanHe: spouseRole(isRoot, info.gioiTinh), doi: +p.doi || 1});
+    hn.push({voChong: sp, namKetHon: nk ? +nk : null, con: []});
+    if (state.hideInlaw){ state.hideInlaw = false; chkInlaw.checked = false; }
+    commit({focus: sp, keep: p._raw});
+    toast("Đã thêm " + name + ".", true);
+  }
+}
+function delPerson(id){
+  var p = byId[id]; if (!p || id === ROOT_ID) return;
+  var msg, others;
+  if (p.role === "blood"){
+    others = countRaw(p._raw) - 1;
+    msg = "Xoá " + p.hoTen + (others ? " cùng " + others + " người trong nhánh (vợ/chồng, con cháu)" : "") + "?";
+  } else {
+    others = (p._m.con||[]).reduce(function(s, c){ return s + countRaw(c); }, 0);
+    msg = "Xoá " + p.hoTen + (others ? " cùng " + others + " người là con cháu của cặp này" : "") + "?";
+  }
+  if (!confirm(msg + "\n\nCó thể hoàn tác ngay sau đó (Ctrl+Z).")) return;
+  pushUndo("xoá " + p.hoTen);
+  var focus;
+  if (p.role === "blood"){
+    p._list.splice(p._list.indexOf(p._raw), 1);
+    focus = byId[p.parents[0]]._raw;
+  } else {
+    p._hn.splice(p._hn.indexOf(p._m), 1);
+    focus = byId[p.bloodId]._raw;
+  }
+  commit({focus: focus, keep: focus});
+  toast("Đã xoá " + p.hoTen + (others ? " và " + others + " người" : "") + ".", true);
+}
+
+/* ---- Thông báo nhỏ ---- */
+var toastEl = $("#toast"), toastT;
+function toast(msg, canUndo){
+  toastEl.innerHTML = "<span>" + esc(msg) + "</span>" + (canUndo && undoStack.length ? "<button type='button'>Hoàn tác</button>" : "");
+  toastEl.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.remove("on"); }, canUndo ? 7000 : 5000);
+}
+toastEl.addEventListener("click", function(e){ if (e.target.closest("button")){ toastEl.classList.remove("on"); undo(); } });
+
+/* ---- Lưu file ---- */
+var btnSave = $("#btnSave"), fileHandle = null;
+function setDirty(v){
+  dirty = v; btnSave.classList.toggle("dirty", v);
+  btnSave.title = v ? "Có thay đổi chưa lưu vào file. Bấm để lưu (Ctrl+S)" : "Lưu dữ liệu vào file HTML (Ctrl+S)";
+}
+function fileName(){ try { return decodeURIComponent(location.pathname.split("/").pop()) || "cay_gia_pha.html"; } catch(e){ return "cay_gia_pha.html"; } }
+function buildHtml(){
+  var c = SNAP.cloneNode(true);
+  var s = c.querySelector("#gp-data") || Array.prototype.filter.call(c.querySelectorAll("script"), function(x){ return /var\s+data\s*=/.test(x.textContent); })[0];
+  s.textContent = "\nvar data = " + JSON.stringify(data, null, 2).replace(/<\//g, "<\\/") + ";\n";
+  return "<!DOCTYPE html>\n" + c.outerHTML + "\n";
+}
+window.giaPhaHtml = buildHtml;
+async function saveFile(){
+  hideTip();
+  // Đánh lại id liền mạch P001, P002… trước khi lưu
+  var selRaw = state.sel && byId[state.sel] ? byId[state.sel]._raw : null;
+  renumber();
+  commit({focus: selRaw, keep: selRaw || byId[state.rootId]._raw, clean: true});
+  var html = buildHtml();
+  if (window.showSaveFilePicker){
+    try {
+      if (!fileHandle) fileHandle = await window.showSaveFilePicker({ suggestedName: fileName(), types: [{ description: "Trang HTML", accept: { "text/html": [".html"] } }] });
+      var w = await fileHandle.createWritable();
+      await w.write(new Blob([html], {type: "text/html"})); await w.close();
+      setDirty(false); clearDraft();
+      toast("Đã lưu vào file " + fileHandle.name + ".");
+      return;
+    } catch (err){
+      if (err && err.name === "AbortError") return;      // người dùng bấm Huỷ
+      console.error(err); fileHandle = null;
+    }
+  }
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], {type: "text/html"})); a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+  setDirty(false);
+  toast("Đã tải về " + fileName() + ". Chép đè lên file cũ để cập nhật.");
+}
+btnSave.onclick = saveFile;
+window.addEventListener("beforeunload", function(e){ if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ============ 9b. Chạy lần đầu ============ */
+refreshHeader(); buildRootOptions(); resetPanel(); panel.classList.add("closed");
+if (state.view === "list") setView("list"); else render();
+setDirty(dirty); if (dirty) saveDraft();
+if (startNote) toast(startNote);
+})();
+</script></body></html>
