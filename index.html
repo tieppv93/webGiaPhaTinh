@@ -32,7 +32,7 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{height:100vh;height:100dvh;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 
 /* Header */
@@ -116,7 +116,7 @@ select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);ou
 #btnTools,.btn .sm{display:none}
 
 /* Main */
-main{flex:1;display:flex;min-height:0;position:relative}
+main{flex:1;display:flex;min-width:0;min-height:0;position:relative}
 #canvas{flex:1;position:relative;min-width:0;overflow:hidden;cursor:grab;background:var(--bg)}
 #canvas.drag{cursor:grabbing}
 svg#svg{width:100%;height:100%;display:block;touch-action:none;user-select:none}
@@ -272,7 +272,7 @@ body.lr .hint{left:12px;top:56px}
 }
 @media (max-width: 600px){
   .stats{display:none}
-  #listView{padding:0 10px 60px}
+  #listView{width:100%;min-height:0;padding:0 10px max(12px,env(safe-area-inset-bottom));overscroll-behavior:contain}
   .lv ul{margin-left:10px;padding-left:12px}
   .lv-row{gap:5px 6px}
   .lv-gen{padding:0 5px} .lv-gen .lg{display:none} .lv-gen .sm{display:inline}
@@ -762,9 +762,9 @@ var data = {
                           "conRuot": true,
                           "quanHe": "conRuot",
                           "ngaySinh": "1980-09-20",
-                          "ngayMat": null,
+                          "ngayMat": "?",
                           "doi": 4,
-                          "soDienThoai": "0356665812",
+                          "soDienThoai": null,
                           "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
                         },
                         {
@@ -1655,8 +1655,14 @@ var CW=118, CH=86;
 var GAP=14, SG=32, GG=40, DG=68, RG=44, GCOL=26, TRUNK=16, WRAP=4, GRIDCOLS=3, PADB=40, PADD=40;
 var BS, DS; // kích thước thẻ theo chiều breadth / depth
 var isMobile = function(){ return window.innerWidth < 768; };
-var state = { rootId: ROOT_ID, maxGen: MAXDOI, hl: 0, sel: null, open: {}, closed: {}, orient: "auto", hideInlaw: true, view: "tree" };
-try { if (localStorage.getItem("giapha-view") === "list") state.view = "list"; } catch(e){}
+var defaultView = isMobile() ? "list" : "tree";
+var viewKey = "giapha-view-" + (defaultView === "list" ? "mobile" : "desktop");
+var defaultRootId = byId.P021 && byId.P021.role === "blood" ? "P021" : ROOT_ID;
+var state = { rootId: defaultRootId, maxGen: Math.max(byId[defaultRootId].doi, Math.min(4, MAXDOI)), hl: 0, sel: null, open: {}, closed: {}, orient: "auto", hideInlaw: true, view: defaultView };
+try {
+  var savedView = localStorage.getItem(viewKey);
+  if (savedView === "list" || savedView === "tree") state.view = savedView;
+} catch(e){}
 function isTB(){ return state.orient==="tb" || (state.orient==="auto" && !isMobile()); }
 
 var L, pos, posA, cardEls, edgeEls, rowsAt, dpos, span, maxD;
@@ -1808,6 +1814,7 @@ function render(opts){
   });
   if (state.view === "list") renderList();
   buildRail(); syncSelectors(); applyHl(); applySel();
+  refreshStats();
   if (keep && pos[keep.id]){
     tf.x = keep.sx - pos[keep.id].x*tf.k; tf.y = keep.sy - pos[keep.id].y*tf.k; applyTf(false);
   } else fit(false, isMobile() ? 0.55 : 0.5);
@@ -2071,7 +2078,7 @@ listEl.addEventListener("pointerout", function(e){ var c = e.target.closest(".lv
 listEl.addEventListener("scroll", hideTip);
 function setView(v){
   state.view = v; hideTip();
-  try { localStorage.setItem("giapha-view", v); } catch(e){}
+  try { localStorage.setItem(viewKey, v); } catch(e){}
   document.body.classList.toggle("view-list", v === "list");
   Array.prototype.forEach.call(document.querySelectorAll("#viewSeg button"), function(b){
     var on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-selected", on);
@@ -2361,7 +2368,6 @@ $("#btnExport").onclick = exportPng;
 
 /* ============ 9. Khởi tạo ============ */
 function refreshHeader(){
-  var all = Object.keys(byId).map(function(id){ return byId[id]; });
   /* Họ tộc: lấy data.hoToc nếu có, không thì lấy họ phổ biến nhất trong các con ruột của thủy tổ */
   var sur = data.hoToc, cnt = {};
   if (!sur){
@@ -2370,16 +2376,31 @@ function refreshHeader(){
   }
   $("#title").firstChild.nodeValue = "Gia phả họ " + sur;
   $("#subtitle").textContent = "Thủy tổ: " + data.nguoiGoc.hoTen + " (" + (yr(data.nguoiGoc.ngaySinh)||"?") + " – " + (yr(data.nguoiGoc.ngayMat)||"nay") + ")";
-  var alive = all.filter(function(p){ return !p.ngayMat; }).length;
-  var ruot = all.filter(function(p){ return p.conRuot; }).length;
-  var st = [[all.length,"Thành viên"],[MAXDOI,"Đời"],[ruot,"Con ruột"],[all.length-ruot,"Dâu / rể"],[alive,"Còn sống"],[all.length-alive,"Đã mất"]];
-  $("#stats").innerHTML = st.map(function(s){ return "<div class='stat'><b>"+s[0]+"</b><span>"+s[1]+"</span></div>"; }).join("");
   var lg = "";
   for (var g=1; g<=MAXDOI; g++) lg += "<span class='gen' style='--gc:"+genVar(g)+";--bc:"+bandVar(g)+"'><i></i>Đời "+g+"</span>";
   lg += "<span class='sep'></span>";
   lg += "<span class='lk blood'><i></i>Con ruột</span><span class='lk'><i></i>Dâu / rể</span><span class='lk dead'><i></i>Đã mất</span>";
   lg += "<span class='sep'></span><span class='lk'><b>+</b>Nam</span><span class='lk'><b>−</b>Nữ</span>";
   $("#legend").innerHTML = lg;
+}
+function refreshStats(){
+  var people = {}, blood = [], generations = {};
+  L.nodes.forEach(function(node){
+    var p = node.p;
+    people[p.id] = p;
+    if (p.role === "blood"){ blood.push(p); generations[p.doi] = 1; }
+  });
+  if (state.hideInlaw){
+    blood.forEach(function(p){
+      unitOf[p.id].marriages.forEach(function(m){ people[m.spouse.id] = m.spouse; });
+    });
+  }
+  var all = Object.keys(people).map(function(id){ return people[id]; });
+  var members = all.length;
+  var inlaws = all.filter(function(p){ return p.role === "spouse"; }).length;
+  var alive = all.filter(function(p){ return !p.ngayMat; }).length;
+  var st = [[members,"Thành viên"],[Object.keys(generations).length,"Đời"],[blood.length,"Con ruột"],[inlaws,"Dâu / rể"],[alive,"Còn sống"],[members-alive,"Đã mất"]];
+  $("#stats").innerHTML = st.map(function(s){ return "<div class='stat'><b>"+s[0]+"</b><span>"+s[1]+"</span></div>"; }).join("");
 }
 
 /* ============ 10. Chỉnh sửa dữ liệu ============ */
