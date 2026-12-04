@@ -400,6 +400,9 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
   .lv-ab{width:36px;height:36px;padding:0;gap:0}
   .lv-ab span,.lv-sum{display:none}
 }
+/* Ẩn chức năng chỉnh sửa khi chưa vào chế độ quản trị */
+body:not(.admin) .p-edit,body:not(.admin) #btnSave,body:not(.admin) #btnLogout{display:none !important}
+#btnLogout{--c1:#94a3b8;--c2:#64748b}
 .lv-ab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 </style>
 </head>
@@ -440,6 +443,7 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
   <div class="btns">
     <button class="btn" id="btnAll" title="Quay về toàn bộ gia phả, mở tất cả các nhánh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"></rect><rect x="2" y="16" width="6" height="6" rx="1.5"></rect><rect x="16" y="16" width="6" height="6" rx="1.5"></rect><path d="M12 8v4M5 16v-4h14v4"></path></svg><span class="lg">Toàn bộ gia phả</span><span class="sm">Toàn bộ</span></button>
     <button class="btn" id="btnSave" title="Lưu dữ liệu vào file HTML (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg><span class="lg">Lưu file</span><span class="sm">Lưu</span></button>
+    <button class="btn" id="btnLogout" title="Thoát chế độ quản trị (ẩn các nút chỉnh sửa)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg><span class="lg">Thoát quản trị</span><span class="sm">Thoát</span></button>
     <button class="btn primary tree-only" id="btnExport" title="Tải cây đang hiển thị về dạng ảnh PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg><span>Xuất ảnh</span></button>
     <button class="btn" id="btnPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg><span>Thông tin</span></button>
   </div>
@@ -1576,6 +1580,57 @@ var QH = { thuyTo:"Thủy tổ", conRuot:"Con ruột", dau:"Con dâu", re:"Con r
 var QH_SHORT = { dau:"Dâu", re:"Rể", voThuyTo:"Vợ", chongThuyTo:"Chồng" };
 /* Ảnh chụp trang gốc (trước khi vẽ gì) để khi "Lưu file" ghi lại đúng trang này với dữ liệu mới */
 var SNAP = document.documentElement.cloneNode(true);
+
+/* ---- Chế độ quản trị: mở bằng ?admin trên đường dẫn, nhập key. Chỉ lưu mã băm SHA-256 của key ---- */
+var ADMIN_HASH = "49f8d7108c23a8d70fa2d61bf59fbc7466263382cd5cf12b2ed5651f481d7fd0", ADMIN_KEY = "giapha-admin";
+var ADMIN = false;
+try { ADMIN = localStorage.getItem(ADMIN_KEY) === ADMIN_HASH; } catch(e){}
+if (ADMIN) document.body.classList.add("admin");
+function sha256(str){
+  if (window.crypto && crypto.subtle && window.TextEncoder)
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(b){
+      return Array.prototype.map.call(new Uint8Array(b), function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); });
+  /* Dự phòng khi trình duyệt không có crypto.subtle */
+  var K = [], H0 = [], n = 0, c = 2;
+  function fr(x){ return (x - Math.floor(x)) * 4294967296 | 0; }
+  while (n < 64){ var pr = true; for (var d = 2; d*d <= c; d++) if (c % d === 0){ pr = false; break; }
+    if (pr){ if (n < 8) H0[n] = fr(Math.pow(c, 1/2)); K[n++] = fr(Math.pow(c, 1/3)); } c++; }
+  var bytes = unescape(encodeURIComponent(str)), l = bytes.length, w = [], i;
+  for (i = 0; i < l; i++) w[i>>2] |= bytes.charCodeAt(i) << (24 - (i%4)*8);
+  w[l>>2] |= 0x80 << (24 - (l%4)*8);
+  var nw = ((l + 8) >> 6 << 4) + 16; for (i = 0; i < nw; i++) w[i] = w[i] | 0; w[nw-1] = l * 8;
+  function r(x, y){ return (x >>> y) | (x << (32 - y)); }
+  var h = H0.slice();
+  for (var j = 0; j < nw; j += 16){
+    var W = w.slice(j, j+16), a = h[0], b = h[1], cc = h[2], dd = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (i = 0; i < 64; i++){
+      if (i >= 16){ var s0 = r(W[i-15],7)^r(W[i-15],18)^(W[i-15]>>>3), s1 = r(W[i-2],17)^r(W[i-2],19)^(W[i-2]>>>10); W[i] = (W[i-16]+s0+W[i-7]+s1)|0; }
+      var t1 = (hh + (r(e,6)^r(e,11)^r(e,25)) + ((e&f)^(~e&g)) + K[i] + W[i])|0, t2 = ((r(a,2)^r(a,13)^r(a,22)) + ((a&b)^(a&cc)^(b&cc)))|0;
+      hh = g; g = f; f = e; e = (dd + t1)|0; dd = cc; cc = b; b = a; a = (t1 + t2)|0;
+    }
+    h = [h[0]+a, h[1]+b, h[2]+cc, h[3]+dd, h[4]+e, h[5]+f, h[6]+g, h[7]+hh].map(function(x){ return x|0; });
+  }
+  return Promise.resolve(h.map(function(x){ return ("0000000"+(x>>>0).toString(16)).slice(-8); }).join(""));
+}
+function adminLogin(){
+  var url = new URL(location.href); url.searchParams.delete("admin");
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+  if (ADMIN) return;
+  var k = prompt("Nhập key quản trị để bật chức năng chỉnh sửa:");
+  if (!k) return;
+  sha256(k).then(function(hx){
+    if (hx !== ADMIN_HASH){ alert("Key không đúng."); return; }
+    try { localStorage.setItem(ADMIN_KEY, ADMIN_HASH); } catch(e){}
+    ADMIN = true; document.body.classList.add("admin");
+    if (state.sel && byId[state.sel]) showPanel(state.sel);
+    toast("Đã bật chế độ quản trị trên máy này.");
+  });
+}
+function adminLogout(){
+  if (dirty && !confirm("Có thay đổi chưa lưu vào file. Vẫn thoát chế độ quản trị?")) return;
+  try { localStorage.removeItem(ADMIN_KEY); } catch(e){}
+  dirty = false; location.reload();
+}
 var byId = {}, unitOf = {}, ROOT, ROOT_ID, MAXDOI;
 function norm(raw, role){
   var o = {}; for (var k in raw){ if (k!=="honNhan" && k!=="con") o[k] = raw[k]; }
@@ -1629,7 +1684,7 @@ function clearDraft(){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
 (function(){
   var d = null;
   try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch(e){}
-  if (d && d.data){
+  if (d && d.data && ADMIN){
     if (JSON.stringify(d.data) === JSON.stringify(data)) clearDraft();
     else {
       var t = new Date(d.t), hm = ("0"+t.getHours()).slice(-2) + ":" + ("0"+t.getMinutes()).slice(-2) + " ngày " + t.getDate() + "/" + (t.getMonth()+1);
@@ -2231,6 +2286,7 @@ panel.addEventListener("click", function(e){
   if (t.dataset.center) centerOn(t.dataset.center);
   if (t.dataset.root) setRoot(t.dataset.root, t.dataset.root);
   if (t.dataset.tog){ toggleBranch(t.dataset.tog); showPanel(t.dataset.tog); }
+  if (!ADMIN && (t.dataset.edit || t.dataset.addchild || t.dataset.addsp || t.dataset.del)) return;
   if (t.dataset.edit) showForm(t.dataset.edit, "edit");
   if (t.dataset.addchild) showForm(t.dataset.addchild, "child");
   if (t.dataset.addsp) showForm(t.dataset.addsp, "spouse");
@@ -2249,6 +2305,7 @@ $("#btnPanel").onclick = function(){ panel.classList.toggle("closed"); };
 window.addEventListener("keydown", function(e){
   var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
   if (e.key==="Escape" && !typing){ panel.classList.add("closed"); state.sel=null; applySel(); }
+  if (!ADMIN) return;
   if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); saveFile(); }
   if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !typing){ e.preventDefault(); undo(); }
 });
@@ -2706,6 +2763,7 @@ async function saveFile(){
   toast("Đã tải về " + fileName() + ". Chép đè lên file cũ để cập nhật.");
 }
 btnSave.onclick = saveFile;
+$("#btnLogout").onclick = adminLogout;
 window.addEventListener("beforeunload", function(e){ if (dirty){ e.preventDefault(); e.returnValue = ""; } });
 
 /* ============ 9b. Chạy lần đầu ============ */
@@ -2713,5 +2771,6 @@ refreshHeader(); buildRootOptions(); resetPanel(); panel.classList.add("closed")
 if (state.view === "list") setView("list"); else render({fitAll: !isMobile()});
 setDirty(dirty); if (dirty) saveDraft();
 if (startNote) toast(startNote);
+if (new URLSearchParams(location.search).has("admin")) setTimeout(adminLogin, 300);
 })();
 </script></body></html>
