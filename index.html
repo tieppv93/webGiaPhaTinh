@@ -374,7 +374,23 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
 .hinfo a:hover{text-decoration:underline}
 .hinfo .gio b{color:var(--blood)}
 .hinfo .gio small{color:var(--muted)}
-@media (max-width: 600px){ .hinfo{width:100%;font-size:12px} }
+/* ===== Mobile: thu gọn đầu trang để vùng cây cao hơn ===== */
+@media (max-width: 860px){
+  header{padding:8px 12px;gap:6px 10px}
+  header h1,.stats{display:none}
+  #btnTools{display:inline-flex;margin-left:auto;height:34px;padding:0 12px;gap:6px;border:0;border-radius:10px;color:#fff;font-size:13px;
+    background:linear-gradient(135deg,#64748b,#334155);box-shadow:0 3px 10px rgba(51,65,85,.3)}
+  #btnTools[aria-expanded=true]{color:#fff;background:linear-gradient(135deg,#334155,#0f172a)}
+  #btnTools svg{display:block}
+  .hinfo{width:100%;flex-direction:row;flex-wrap:wrap;gap:2px 14px;font-size:12px}
+  .toolbar{display:none}
+  .toolbar.open{display:flex}
+  /* Danh sách: nút mở / thu gọn tất cả chỉ còn biểu tượng, bỏ dòng tóm tắt nhánh */
+  .lv-bar{padding:8px 0;gap:6px}
+  .lv-ab{width:36px;height:36px;padding:0;gap:0}
+  .lv-ab span,.lv-sum{display:none}
+}
+.lv-ab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 </style>
 </head>
 <body>
@@ -384,6 +400,7 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
     <button type="button" data-view="tree" class="on" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"></rect><rect x="3" y="16" width="6" height="5" rx="1.2"></rect><rect x="15" y="16" width="6" height="5" rx="1.2"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg>Sơ đồ cây</button>
     <button type="button" data-view="list" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Danh sách</button>
   </div>
+  <button class="btn" id="btnTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg><span id="btnToolsTxt">Mở rộng</span></button>
   <div class="hinfo">
     <div><span class="k">Hỗ trợ nhập dữ liệu:</span><a href="tel:0855009468">0855009468</a></div>
     <div class="gio"><span class="k">Ngày giỗ sắp tới:</span><span id="nextGio">—</span></div>
@@ -411,7 +428,6 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
   <div class="field opt"><label for="chkInlaw">Dâu / rể</label><label class="ck"><input type="checkbox" id="chkInlaw" checked=""><span>Ẩn dâu, rể</span></label></div>
   <div class="field search"><label for="q">Tìm theo tên</label><div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="q" type="search" placeholder="Nhập tên (không cần dấu)…" autocomplete="off"></div><div class="results" id="results"></div></div>
   <div class="btns">
-    <button class="btn" id="btnTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg><span>Tùy chọn</span></button>
     <button class="btn" id="btnAll" title="Quay về toàn bộ gia phả, mở tất cả các nhánh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"></rect><rect x="2" y="16" width="6" height="6" rx="1.5"></rect><rect x="16" y="16" width="6" height="6" rx="1.5"></rect><path d="M12 8v4M5 16v-4h14v4"></path></svg><span class="lg">Toàn bộ gia phả</span><span class="sm">Toàn bộ</span></button>
     <button class="btn" id="btnSave" title="Lưu dữ liệu vào file HTML (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg><span class="lg">Lưu file</span><span class="sm">Lưu</span></button>
     <button class="btn primary tree-only" id="btnExport" title="Tải cây đang hiển thị về dạng ảnh PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg><span>Xuất ảnh</span></button>
@@ -2073,7 +2089,10 @@ function lvItem(u){
 }
 function renderList(){
   var ru = unitOf[state.rootId], st = listEl.scrollTop;
-  var h = "<div class='lv-bar'><button type='button' class='btn' data-lv='open'>Mở tất cả</button><button type='button' class='btn' data-lv='close'>Thu gọn tất cả</button>";
+  var ico = function(d){ return "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='" + d + "'></path></svg>"; };
+  var h = "<div class='lv-bar'>"
+    + "<button type='button' class='btn lv-ab' data-lv='open' title='Mở tất cả' aria-label='Mở tất cả'>" + ico("M7 6l5 5 5-5M7 13l5 5 5-5") + "<span>Mở tất cả</span></button>"
+    + "<button type='button' class='btn lv-ab' data-lv='close' title='Thu gọn tất cả' aria-label='Thu gọn tất cả'>" + ico("M7 11l5-5 5 5M7 18l5-5 5 5") + "<span>Thu gọn tất cả</span></button>";
   h += "<span class='lv-sum'>" + (state.rootId === ROOT_ID ? "Toàn bộ gia phả" : "Nhánh của " + esc(ru.person.hoTen)) + " · " + (unitDesc(ru) + 1) + " người huyết thống</span></div>";
   h += "<ul class='lv' role='tree'>" + lvItem(ru) + "</ul>";
   listEl.innerHTML = h; listEl.scrollTop = st;
@@ -2083,7 +2102,9 @@ listEl.addEventListener("click", function(e){
   if (b){
     state.open = {}; state.closed = {};
     state.maxGen = b.dataset.lv === "open" ? MAXDOI : byId[state.rootId].doi;
-    render(); return;
+    render();
+    if (isMobile()) toast(b.dataset.lv === "open" ? "Đã mở tất cả các nhánh" : "Đã thu gọn tất cả các nhánh");
+    return;
   }
   var tg = e.target.closest("[data-lvtog]"); if (tg){ toggleBranch(tg.dataset.lvtog); return; }
   var p = e.target.closest(".lv-p"); if (p) select(p.dataset.id);
@@ -2210,7 +2231,10 @@ panel.addEventListener("change", function(e){
   if (e.target.name === "daMat") panel.querySelector(".mat").style.display = e.target.checked ? "" : "none";
 });
 panel.addEventListener("submit", submitForm);
-$("#btnTools").onclick = function(){ var tb = $(".toolbar"); tb.classList.toggle("open"); this.setAttribute("aria-expanded", tb.classList.contains("open")); };
+$("#btnTools").onclick = function(){
+  var tb = $(".toolbar"), on = tb.classList.toggle("open");
+  this.setAttribute("aria-expanded", on); $("#btnToolsTxt").textContent = on ? "Thu gọn" : "Mở rộng";
+};
 $("#btnPanel").onclick = function(){ panel.classList.toggle("closed"); };
 window.addEventListener("keydown", function(e){
   var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
