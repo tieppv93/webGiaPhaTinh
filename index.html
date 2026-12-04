@@ -377,14 +377,24 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
 /* ===== Mobile: thu gọn đầu trang để vùng cây cao hơn ===== */
 @media (max-width: 860px){
   header{padding:8px 12px;gap:6px 10px}
-  header h1,.stats{display:none}
+  .stats{display:none}
+  /* Tiêu đề thu nhỏ trên một dòng: "Gia phả họ … - Nhánh: … · Đời n" */
+  header h1{width:100%;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header h1 small{display:inline;font-size:12px}
+  header h1 small::before{content:" - "}
+  header h1 .yrs{display:none}
   #btnTools{display:inline-flex;margin-left:auto;height:34px;padding:0 12px;gap:6px;border:0;border-radius:10px;color:#fff;font-size:13px;
     background:linear-gradient(135deg,#64748b,#334155);box-shadow:0 3px 10px rgba(51,65,85,.3)}
   #btnTools[aria-expanded=true]{color:#fff;background:linear-gradient(135deg,#334155,#0f172a)}
   #btnTools svg{display:block}
   .hinfo{width:100%;flex-direction:row;flex-wrap:wrap;gap:2px 14px;font-size:12px}
-  .toolbar{display:none}
-  .toolbar.open{display:flex}
+  /* Ô tìm theo tên luôn hiện (ngay dưới ngày giỗ); phần còn lại chỉ hiện khi Mở rộng */
+  .toolbar{padding-top:8px;padding-bottom:8px}
+  .toolbar:not(.open) .btns{display:none}
+  .field.search{max-width:none}
+  .field.search label{display:none}
+  .field.search input[type=search]{height:40px}
+  .field.search .results{top:44px}
   /* Danh sách: nút mở / thu gọn tất cả chỉ còn biểu tượng, bỏ dòng tóm tắt nhánh */
   .lv-bar{padding:8px 0;gap:6px}
   .lv-ab{width:36px;height:36px;padding:0;gap:0}
@@ -2299,8 +2309,8 @@ document.addEventListener("pointerdown", function(e){ if (!rootPop.hidden && !e.
 function syncSelectors(){
   var rp = byId[state.rootId];
   $("#rootLabel").textContent = rp.hoTen + " — Đời " + rp.doi;
-  $("#subtitle").textContent = (state.rootId===ROOT_ID ? "Thủy tổ: " : "Nhánh: ") + rp.hoTen + " · Đời " + rp.doi +
-    " (" + (yr(rp.ngaySinh)||"?") + " – " + (yr(rp.ngayMat)||"nay") + ")";
+  $("#subtitle").innerHTML = esc((state.rootId===ROOT_ID ? "Thủy tổ: " : "Nhánh: ") + rp.hoTen + " · Đời " + rp.doi) +
+    "<span class='yrs'> (" + esc(yr(rp.ngaySinh)||"?") + " – " + esc(yr(rp.ngayMat)||"nay") + ")</span>";
   var rg = bounds.rg, o = "";
   for (var g=rg; g<=MAXDOI; g++) o += "<option value='"+g+"'>"+(g===MAXDOI ? "Tất cả (đến đời "+g+")" : "Đến đời "+g)+"</option>";
   selMax.innerHTML = o; selMax.value = state.maxGen;
