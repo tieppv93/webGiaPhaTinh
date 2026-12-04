@@ -356,6 +356,25 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
 .field label.ck:has(input:checked){border-color:var(--br1);background:var(--br-soft);color:var(--br1);font-weight:600}
 /* Nút thu phóng: rê chuột tô màu chuyển sắc */
 .zoom button:hover{background:var(--brand);color:#fff}
+
+/* ===== Ô tìm theo tên nổi bật ===== */
+.field.search{flex:1 1 280px;max-width:420px}
+.field.search label{color:var(--br1)}
+.sbox{position:relative}
+.sbox svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--br1);stroke-width:2.4;stroke-linecap:round;pointer-events:none}
+.field.search input[type=search]{width:100%;max-width:none;min-width:0;height:42px;padding-left:40px;font-size:15px;font-weight:500;border:2px solid var(--br1);background:var(--br-soft);box-shadow:0 4px 14px rgba(79,70,229,.16)}
+.field.search input[type=search]::placeholder{color:var(--muted);font-weight:400}
+.field.search input[type=search]:focus{background:var(--surface);box-shadow:var(--br-ring),0 6px 18px rgba(79,70,229,.22)}
+.field.search .results{top:66px}
+/* ===== Hỗ trợ & ngày giỗ ===== */
+.hinfo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.35;min-width:0}
+.hinfo div{display:flex;align-items:baseline;gap:6px;min-width:0}
+.hinfo .k{color:var(--muted);white-space:nowrap}
+.hinfo a{color:var(--br1);font-weight:700;text-decoration:none}
+.hinfo a:hover{text-decoration:underline}
+.hinfo .gio b{color:var(--blood)}
+.hinfo .gio small{color:var(--muted)}
+@media (max-width: 600px){ .hinfo{width:100%;font-size:12px} }
 </style>
 </head>
 <body>
@@ -364,6 +383,10 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
   <div class="seg" id="viewSeg" role="tablist" aria-label="Chế độ xem">
     <button type="button" data-view="tree" class="on" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"></rect><rect x="3" y="16" width="6" height="5" rx="1.2"></rect><rect x="15" y="16" width="6" height="5" rx="1.2"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg>Sơ đồ cây</button>
     <button type="button" data-view="list" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Danh sách</button>
+  </div>
+  <div class="hinfo">
+    <div><span class="k">Hỗ trợ nhập dữ liệu:</span><a href="tel:0855009468">0855009468</a></div>
+    <div class="gio"><span class="k">Ngày giỗ sắp tới:</span><span id="nextGio">—</span></div>
   </div>
   <div class="stats" id="stats"></div>
 </header>
@@ -386,7 +409,7 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
       <option value="lr">Trái sang phải</option>
     </select></div>
   <div class="field opt"><label for="chkInlaw">Dâu / rể</label><label class="ck"><input type="checkbox" id="chkInlaw" checked=""><span>Ẩn dâu, rể</span></label></div>
-  <div class="field search"><label for="q">Tìm theo tên</label><input id="q" type="search" placeholder="Nhập tên (không cần dấu)…" autocomplete="off"><div class="results" id="results"></div></div>
+  <div class="field search"><label for="q">Tìm theo tên</label><div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="q" type="search" placeholder="Nhập tên (không cần dấu)…" autocomplete="off"></div><div class="results" id="results"></div></div>
   <div class="btns">
     <button class="btn" id="btnTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg><span>Tùy chọn</span></button>
     <button class="btn" id="btnAll" title="Quay về toàn bộ gia phả, mở tất cả các nhánh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.5"></rect><rect x="2" y="16" width="6" height="6" rx="1.5"></rect><rect x="16" y="16" width="6" height="6" rx="1.5"></rect><path d="M12 8v4M5 16v-4h14v4"></path></svg><span class="lg">Toàn bộ gia phả</span><span class="sm">Toàn bộ</span></button>
@@ -412,7 +435,7 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
     <div class="legend" id="legend"></div>
   </div>
   <div id="listView" aria-label="Danh sách gia phả"></div>
-  <aside id="panel"></aside>
+  <aside id="panel" class="closed"></aside>
 </main>
 <div id="tip"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -708,22 +731,22 @@ var data = {
         {
           "id": "P021",
           "hoTen": "Cụ Tiến",
-          "gioiTinh": "nu",
+          "gioiTinh": "nam",
           "conRuot": true,
           "quanHe": "conRuot",
           "ngaySinh": "",
-          "ngayMat": "19xx-03-01",
+          "ngayMat": "2007-01-03",
           "doi": 2,
           "honNhan": [
             {
               "voChong": {
                 "id": "P022",
                 "hoTen": "Cụ Gừng",
-                "gioiTinh": "nam",
+                "gioiTinh": "nu",
                 "conRuot": false,
-                "quanHe": "re",
+                "quanHe": "dau",
                 "ngaySinh": "",
-                "ngayMat": "19xx-10-23",
+                "ngayMat": "20xx-10-23",
                 "doi": 2,
                 "soDienThoai": null,
                 "diaChi": "thôn Bạch Đằng, Xã Tân Minh, Hải Phòng"
@@ -1817,7 +1840,7 @@ function render(opts){
   refreshStats();
   if (keep && pos[keep.id]){
     tf.x = keep.sx - pos[keep.id].x*tf.k; tf.y = keep.sy - pos[keep.id].y*tf.k; applyTf(false);
-  } else fit(false, isMobile() ? 0.55 : 0.5);
+  } else fit(false, opts.fitAll ? 0 : (isMobile() ? 0.55 : 0.5));
 }
 function roleName(p){
   switch (p.quanHe){
@@ -2236,7 +2259,7 @@ function openRoot(){
   rootQ.value = ""; renderRootList(); rootQ.focus();
 }
 function closeRoot(){ rootPop.hidden = true; rootBtn.setAttribute("aria-expanded", "false"); }
-function pickRoot(id){ closeRoot(); if (id) setRoot(id, id); }
+function pickRoot(id){ closeRoot(); if (id) setRoot(id, id, true); }
 rootBtn.onclick = function(){ if (rootPop.hidden) openRoot(); else closeRoot(); };
 rootQ.addEventListener("input", renderRootList);
 rootQ.addEventListener("keydown", function(e){
@@ -2252,6 +2275,8 @@ document.addEventListener("pointerdown", function(e){ if (!rootPop.hidden && !e.
 function syncSelectors(){
   var rp = byId[state.rootId];
   $("#rootLabel").textContent = rp.hoTen + " — Đời " + rp.doi;
+  $("#subtitle").textContent = (state.rootId===ROOT_ID ? "Thủy tổ: " : "Nhánh: ") + rp.hoTen + " · Đời " + rp.doi +
+    " (" + (yr(rp.ngaySinh)||"?") + " – " + (yr(rp.ngayMat)||"nay") + ")";
   var rg = bounds.rg, o = "";
   for (var g=rg; g<=MAXDOI; g++) o += "<option value='"+g+"'>"+(g===MAXDOI ? "Tất cả (đến đời "+g+")" : "Đến đời "+g)+"</option>";
   selMax.innerHTML = o; selMax.value = state.maxGen;
@@ -2260,7 +2285,7 @@ function syncSelectors(){
   selHl.innerHTML = h; selHl.value = state.hl;
   selOrient.value = state.orient;
 }
-function setRoot(id, selectId){
+function setRoot(id, selectId, noPanel){
   state.rootId = id;
   var rg = byId[id].doi;
   state.maxGen = Math.max(state.maxGen, rg);
@@ -2268,7 +2293,7 @@ function setRoot(id, selectId){
   state.sel = selectId || state.sel;
   render();
   if (state.sel && !pos[state.sel]) state.sel = null;
-  applySel(); if (state.sel) showPanel(state.sel);
+  applySel(); if (state.sel && !noPanel) showPanel(state.sel);
 }
 selMax.onchange  = function(){ state.maxGen = +selMax.value; state.open = {}; state.closed = {}; if (state.hl > state.maxGen) state.hl = 0; render(); if (state.sel && !pos[state.sel]) state.sel = null; applySel(); };
 selHl.onchange   = function(){ state.hl = +selHl.value; applyHl(); updateRail(); };
@@ -2328,9 +2353,8 @@ function exportPng(){
     s.appendChild($("#defs").cloneNode(true));
     var txt = rootCs.getPropertyValue("--text").trim(), mut = rootCs.getPropertyValue("--muted").trim();
     el("text", {x:24, y:42, "font-size":24, "font-weight":700, fill:txt, "font-family":font}, s).textContent = $("#title").firstChild.nodeValue;
-    var rp = byId[state.rootId];
     el("text", {x:24, y:68, "font-size":13, fill:mut, "font-family":font}, s).textContent =
-      (state.rootId===ROOT_ID ? $("#subtitle").textContent : "Nhánh của " + rp.hoTen + " (đời " + rp.doi + ")");
+      $("#subtitle").textContent;
     var now = new Date();
     el("text", {x:W-24, y:42, "font-size":12, fill:mut, "font-family":font, "text-anchor":"end"}, s).textContent =
       "Xuất ngày " + ("0"+now.getDate()).slice(-2) + "/" + ("0"+(now.getMonth()+1)).slice(-2) + "/" + now.getFullYear();
@@ -2375,13 +2399,29 @@ function refreshHeader(){
     sur = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; })[0] || data.nguoiGoc.hoTen.split(" ")[0];
   }
   $("#title").firstChild.nodeValue = "Gia phả họ " + sur;
-  $("#subtitle").textContent = "Thủy tổ: " + data.nguoiGoc.hoTen + " (" + (yr(data.nguoiGoc.ngaySinh)||"?") + " – " + (yr(data.nguoiGoc.ngayMat)||"nay") + ")";
   var lg = "";
   for (var g=1; g<=MAXDOI; g++) lg += "<span class='gen' style='--gc:"+genVar(g)+";--bc:"+bandVar(g)+"'><i></i>Đời "+g+"</span>";
   lg += "<span class='sep'></span>";
   lg += "<span class='lk blood'><i></i>Con ruột</span><span class='lk'><i></i>Dâu / rể</span><span class='lk dead'><i></i>Đã mất</span>";
   lg += "<span class='sep'></span><span class='lk'><b>+</b>Nam</span><span class='lk'><b>−</b>Nữ</span>";
   $("#legend").innerHTML = lg;
+  refreshGio();
+}
+/* Ngày giỗ sắp tới: theo ngày/tháng mất (dương lịch) gần nhất tính từ hôm nay */
+function refreshGio(){
+  var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), best = null, list = [];
+  Object.keys(byId).forEach(function(id){
+    var p = byId[id], m = /^(\w{4})-(\d{2})-(\d{2})$/.exec(p.ngayMat || ""); if (!m) return;
+    var mo = +m[2] - 1, d = +m[3], t = new Date(today.getFullYear(), mo, d);
+    if (t < today) t = new Date(today.getFullYear() + 1, mo, d);
+    var n = Math.round((t - today) / 864e5);
+    if (best === null || n < best){ best = n; list = [p]; } else if (n === best) list.push(p);
+  });
+  var el2 = $("#nextGio");
+  if (!list.length){ el2.textContent = "Chưa có dữ liệu ngày mất"; return; }
+  el2.innerHTML = list.map(function(p){
+    return "<b>" + esc(p.hoTen) + "</b> - " + dayMonth(p.ngayMat);
+  }).join(", ") + " <small>(" + (best === 0 ? "hôm nay" : "còn " + best + " ngày") + ")</small>";
 }
 function refreshStats(){
   var people = {}, blood = [], generations = {};
@@ -2636,7 +2676,7 @@ window.addEventListener("beforeunload", function(e){ if (dirty){ e.preventDefaul
 
 /* ============ 9b. Chạy lần đầu ============ */
 refreshHeader(); buildRootOptions(); resetPanel(); panel.classList.add("closed");
-if (state.view === "list") setView("list"); else render();
+if (state.view === "list") setView("list"); else render({fitAll: !isMobile()});
 setDirty(dirty); if (dirty) saveDraft();
 if (startNote) toast(startNote);
 })();
