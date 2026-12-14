@@ -404,6 +404,73 @@ button:focus-visible{outline:0;box-shadow:var(--br-ring)}
 body:not(.admin) .p-edit,body:not(.admin) #btnSave,body:not(.admin) #btnLogout{display:none !important}
 #btnLogout{--c1:#94a3b8;--c2:#64748b}
 .lv-ab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== Chủ đề cổ kính: đỏ son – đồng – kem giấy dó ===== */
+:root{
+  --bg:#f6efe2; --surface:#fffaf0; --text:#3a1d12; --muted:#7b5c45; --line:#e3cfa6;
+  --edge:#8f6b45; --hl:#6b1414; --shadow:0 6px 24px rgba(74,30,12,.16);
+  --accent:#7a1f1f; --accent-bg:#f6e7c5; --on-gc:#fffaf0;
+  --card-line:#b08a5a; --head-bg:#f1dfba; --head-text:#5c3318; --av-bg:#f9efd9;
+  --blood:#a31d1d; --ruot:#8b5a2b;
+  --dead-bg:#ece3d3; --dead-head:#d8c8ad; --dead-text:#4a382a;
+  --b1:#f6dcd4; --b2:#dfe6dc; --b3:#f5e6c0; --b4:#dae3e2; --b5:#efdfdc; --b6:#dde3e6; --b7:#f3e0c8;
+  --g1:#8b1e1e; --g2:#3f5e4a; --g3:#9a6b1a; --g4:#2f5d62; --g5:#6b3a5a; --g6:#4a6670; --g7:#9a4a1c;
+  --gold:#c9a14a; --gold-soft:#fbf0cf;
+  --br1:#8b1e1e; --br2:#b07a2a; --brand:linear-gradient(135deg,#6b1515 0%,#9b2d20 100%);
+  --br-soft:rgba(139,30,30,.07); --br-ring:0 0 0 3px rgba(176,122,42,.35);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1a1210; --surface:#241815; --text:#f0e4cc; --muted:#b49a7c; --line:#4a3426;
+    --edge:#9a7d5c; --hl:#f6e2b0; --shadow:0 6px 24px rgba(0,0,0,.55);
+    --accent:#e0b860; --accent-bg:#3a2618; --on-gc:#1a1210;
+    --card-line:#8a6a48; --head-bg:#3a2a1e; --head-text:#e8d3a8; --av-bg:#2e201a;
+    --blood:#e0504a; --ruot:#c08a4a;
+    --dead-bg:#2f2722; --dead-head:#45382e; --dead-text:#e5d8c2;
+    --b1:#3a1c18; --b2:#1f2a22; --b3:#3a2e14; --b4:#1b2a2b; --b5:#33202b; --b6:#1f2a2f; --b7:#3a2416;
+    --g1:#e57a6a; --g2:#8fbf9c; --g3:#e0b860; --g4:#7fb8bc; --g5:#d49ac0; --g6:#9ab8c4; --g7:#e8945a;
+    --gold:#e0b860; --gold-soft:#3a2a14;
+    --br1:#e0b860; --br2:#c9a14a; --brand:linear-gradient(135deg,#7a1c1c 0%,#a33a22 100%);
+    --br-soft:rgba(224,184,96,.10); --br-ring:0 0 0 3px rgba(224,184,96,.35);
+  }
+}
+/* Đầu trang: nền đỏ son, viền đồng */
+header{background:linear-gradient(180deg,#7a1c1c 0%,#5e1212 100%);border-bottom:0;color:#f8e7b5}
+header::after{height:3px;background:linear-gradient(90deg,#8a5f17,#e9c979,#8a5f17);opacity:1}
+header h1{font-family:"Noto Serif","Times New Roman",Georgia,serif;background:none;-webkit-text-fill-color:#f8e7b5;color:#f8e7b5;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+header h1 small{-webkit-text-fill-color:rgba(248,231,181,.78);font-family:"Segoe UI",system-ui,sans-serif}
+header .hinfo .k{color:rgba(248,231,181,.72)}
+header .hinfo a{color:#f6d27a}
+header .hinfo .gio b{color:#ffe1a0}
+header .hinfo .gio small{color:rgba(248,231,181,.7)}
+header .seg{background:rgba(0,0,0,.22);border-color:rgba(201,161,74,.55)}
+header .seg button{color:#f3dfb4}
+header .seg button:hover{color:#fff4d6}
+header .seg button.on{background:linear-gradient(180deg,#fbefc4,#e9c979);color:#5e1212;box-shadow:0 2px 8px rgba(0,0,0,.3),inset 0 0 0 1px #c9a14a}
+header .stat{background:rgba(255,255,255,.07);border-color:rgba(201,161,74,.5);box-shadow:none}
+header .stat b{background:none;-webkit-text-fill-color:#f6d27a;color:#f6d27a}
+header .stat span{color:rgba(248,231,181,.75)}
+/* Bỏ các bóng màu tím cũ */
+.btn:hover{box-shadow:0 6px 16px rgba(122,31,31,.16)}
+.btn.primary{box-shadow:0 4px 14px rgba(107,21,21,.32)}
+.btn.primary:hover{box-shadow:0 8px 22px rgba(107,21,21,.38)}
+.field.search input[type=search]{border-color:var(--gold);background:var(--gold-soft);box-shadow:0 3px 10px rgba(138,95,23,.12)}
+.field.search input[type=search]:focus{border-color:var(--br1);box-shadow:var(--br-ring),0 6px 18px rgba(138,95,23,.18)}
+.sbox svg{stroke:var(--br2)}
+.combo-item mark{background:#f3d98c}
+/* Nút thao tác: tông son – đồng */
+#btnAll{--c1:#9b2d20;--c2:#6b1515}       /* đỏ son */
+#btnSave{--c1:#a0702e;--c2:#6e4718}      /* đồng */
+#btnExport{--c1:#c9a14a;--c2:#8a5f17}    /* đồng vàng */
+#btnPanel{--c1:#6e4a2e;--c2:#43281a}     /* nâu trầm */
+#btnLogout{--c1:#9c8466;--c2:#6e5a44}
+#btnTools,#btnTools[aria-expanded=true]{--c1:#8b6a45;--c2:#5c4128}
+@media (max-width: 860px){
+  #btnTools{background:linear-gradient(135deg,#c9a14a,#8a5f17);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+  #btnTools[aria-expanded=true]{background:linear-gradient(135deg,#8a5f17,#5c3d0e)}
+}
+.p-head h2{font-family:"Noto Serif","Times New Roman",Georgia,serif}
+.legend .gen,.lv-grp{font-family:"Noto Serif","Times New Roman",Georgia,serif}
 </style>
 </head>
 <body>
@@ -1731,6 +1798,12 @@ function ageOf(p){
   var s = p.ngaySinh || "", m = p.ngayMat || "";
   if (!/^\d{4}/.test(s) || (p.ngayMat && !/^\d{4}/.test(m))) return null;   // chưa rõ năm -> không tính tuổi
   var b = new Date(s), e = p.ngayMat ? new Date(m) : new Date();
+  // Ngày mất lưu theo ÂM LỊCH, ngày sinh theo dương lịch -> đổi ngày mất sang dương trước khi tính tuổi
+  var lm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(m);
+  if (lm && +lm[2] >= 1 && +lm[2] <= 12 && +lm[3] >= 1 && +lm[3] <= 30){
+    var sd = AL.jdToDate(AL.lunarToJd(+lm[3], +lm[2], +lm[1]));
+    e = new Date(sd[2], sd[1] - 1, sd[0]);
+  }
   if (isNaN(b) || isNaN(e)) return (p.ngayMat ? +m.slice(0,4) : new Date().getFullYear()) - +s.slice(0,4);
   var a = e.getFullYear() - b.getFullYear();
   if ((e.getMonth()-b.getMonth())*100 + (e.getDate()-b.getDate()) < 0) a--; return a;
@@ -2203,7 +2276,7 @@ function tipHtml(p){
   var h = "<b>"+esc(p.hoTen)+"</b><span class='tag' style='background:"+genVar(p.doi)+"'>Đời "+p.doi+" · "+(p.gioiTinh==="nam"?"Nam":"Nữ")+"</span>"+roleHtml(p);
   var a = ageOf(p);
   h += "<div class='r'>Sinh: "+(fmtDate(p.ngaySinh)||"chưa rõ")+"</div>";
-  h += "<div class='r'>"+(p.ngayMat ? "Mất: "+fmtDate(p.ngayMat)+(a!=null?" <span class='m'>(thọ "+a+" tuổi)</span>":"") : "<span class='m'>Còn sống"+(a!=null?" · "+a+" tuổi":"")+"</span>")+"</div>";
+  h += "<div class='r'>"+(p.ngayMat ? "Mất: "+fmtDate(p.ngayMat)+" ÂL"+(a!=null?" <span class='m'>(thọ "+a+" tuổi)</span>":"") : "<span class='m'>Còn sống"+(a!=null?" · "+a+" tuổi":"")+"</span>")+"</div>";
   if (p.soDienThoai) h += "<div class='r'>☎ "+esc(p.soDienThoai)+"</div>";
   h += "<div class='r m'>⌂ "+esc(p.diaChi||"—")+"</div>";
   h += "<div class='r m' style='margin-top:6px;font-size:11px'>Bấm để xem đầy đủ</div>";
@@ -2254,7 +2327,9 @@ function showPanel(id){
   h += "<dt>Giới tính</dt><dd>"+(p.gioiTinh==="nam"?"Nam":"Nữ")+"</dd>";
   var a = ageOf(p);
   h += "<dt>Ngày sinh</dt><dd>"+(fmtDate(p.ngaySinh)||"—")+"</dd>";
-  h += "<dt>Ngày mất</dt><dd>"+(p.ngayMat ? fmtDate(p.ngayMat) : "—")+"</dd>";
+  h += "<dt>Ngày mất (âm lịch)</dt><dd>"+(p.ngayMat ? fmtDate(p.ngayMat) + " ÂL" : "—")+"</dd>";
+  var gio = p.ngayMat ? nextGio(p) : null;
+  if (gio) h += "<dt>Giỗ sắp tới</dt><dd>"+(gio.n === 0 ? "<b>Hôm nay</b>" : gio.d+" <span class='m'>(còn <b>"+gio.n+"</b> ngày)</span>")+"</dd>";
   h += "<dt>Tình trạng</dt><dd>"+(p.ngayMat ? "<span class='pill dead'>Đã mất"+(a!=null?" · thọ "+a+" tuổi":"")+"</span>" : "<span class='pill'>Còn sống"+(a!=null?" · "+a+" tuổi":"")+"</span>")+"</dd>";
   h += "</dl></div>";
   h += "<div class='p-sec'><h3>Liên hệ</h3><dl class='kv'>";
@@ -2568,28 +2643,34 @@ var AL = (function(){
   return { jdFromDate: jdFromDate, jdToDate: jdToDate, lunarToJd: lunarToJd };
 })();
 
-/* Ngày giỗ sắp tới: ngày/tháng mất là ÂM LỊCH -> đổi sang dương lịch rồi tìm ngày gần nhất tính từ hôm nay */
+/* Ngày giỗ kế tiếp của 1 người: ngày/tháng mất là ÂM LỊCH -> đổi sang dương lịch.
+   Trả về {n: số ngày còn lại (0 = hôm nay), d: "dd/mm/yyyy" dương lịch} hoặc null nếu chưa rõ ngày/tháng mất. */
+function nextGio(p){
+  var m = /^(\w{4})-(\d{2})-(\d{2})$/.exec(p.ngayMat || ""); if (!m) return null;
+  var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 30) return null;
+  var now = new Date(), todayJd = AL.jdFromDate(now.getDate(), now.getMonth() + 1, now.getFullYear());
+  // Năm âm lịch hiện tại có thể là năm dương trước đó (tháng 1–2 dương) -> thử từ năm trước, lấy ngày đầu tiên >= hôm nay
+  for (var y = now.getFullYear() - 1; y <= now.getFullYear() + 1; y++){
+    var jd = AL.lunarToJd(d, mo, y), n = jd - todayJd;
+    if (n < 0) continue;
+    var sd = AL.jdToDate(jd), pad = function(x){ return (x < 10 ? "0" : "") + x; };
+    return { n: n, d: pad(sd[0]) + "/" + pad(sd[1]) + "/" + sd[2] };
+  }
+  return null;
+}
+function gioText(g){ return g.n === 0 ? "hôm nay" : "dương lịch " + g.d + ", còn " + g.n + " ngày"; }
+/* Ngày giỗ sắp tới: người gần nhất + mọi người có giỗ trong vòng 7 ngày tới */
+var GIO_SOON = 7;
 function refreshGio(){
-  var now = new Date(), todayJd = AL.jdFromDate(now.getDate(), now.getMonth() + 1, now.getFullYear()),
-      best = null, bestJd = 0, list = [];
-  Object.keys(byId).forEach(function(id){
-    var p = byId[id], m = /^(\w{4})-(\d{2})-(\d{2})$/.exec(p.ngayMat || ""); if (!m) return;
-    var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 30) return;
-    // Năm âm lịch hiện tại có thể là năm dương trước đó (tháng 1–2 dương) -> thử 3 năm, lấy ngày gần nhất >= hôm nay
-    for (var y = now.getFullYear() - 1; y <= now.getFullYear() + 1; y++){
-      var jd = AL.lunarToJd(d, mo, y), n = jd - todayJd;
-      if (n < 0) continue;
-      if (best === null || n < best){ best = n; bestJd = jd; list = [p]; }
-      else if (n === best && list.indexOf(p) < 0) list.push(p);
-      break;
-    }
-  });
+  var all = [];
+  Object.keys(byId).forEach(function(id){ var g = nextGio(byId[id]); if (g) all.push({p: byId[id], g: g}); });
   var el2 = $("#nextGio");
-  if (!list.length){ el2.textContent = "Chưa có dữ liệu ngày mất"; return; }
-  var sd = AL.jdToDate(bestJd), pad = function(x){ return (x < 10 ? "0" : "") + x; };
-  el2.innerHTML = list.map(function(p){
-    return "<b>" + esc(p.hoTen) + "</b> - " + dayMonth(p.ngayMat) + " ÂL";
-  }).join(", ") + " <small>(" + (best === 0 ? "hôm nay" : "dương lịch " + pad(sd[0]) + "/" + pad(sd[1]) + "/" + sd[2] + ", còn " + best + " ngày") + ")</small>";
+  if (!all.length){ el2.textContent = "Chưa có dữ liệu ngày mất"; return; }
+  all.sort(function(a, b){ return a.g.n - b.g.n; });
+  var first = all[0].g.n;
+  el2.innerHTML = all.filter(function(x){ return x.g.n === first || x.g.n < GIO_SOON; }).map(function(x){
+    return "<b>" + esc(x.p.hoTen) + "</b> - " + dayMonth(x.p.ngayMat) + " ÂL <small>(" + gioText(x.g) + ")</small>";
+  }).join("; ");
 }
 function refreshStats(){
   var people = {}, blood = [], generations = {};
@@ -2711,7 +2792,7 @@ function showForm(id, mode){
   h += "<label class='f'><span>Giới tính</span><select name='gioiTinh'><option value='nam'"+(g0==="nam"?" selected":"")+">Nam</option><option value='nu'"+(g0==="nu"?" selected":"")+">Nữ</option></select></label>";
   h += fld("Ngày sinh", "ngaySinh", toInput(src.ngaySinh), "placeholder='vd: 05/03/1950 · xx/xx/19xx · 1950'");
   h += "<label class='ck2'><input type='checkbox' name='daMat'"+(src.ngayMat?" checked":"")+"> Đã mất</label>";
-  h += "<div class='mat'"+(src.ngayMat?"":" style='display:none'")+">"+fld("Ngày mất", "ngayMat", toInput(src.ngayMat), "placeholder='để trống nếu không rõ'")+"</div>";
+  h += "<div class='mat'"+(src.ngayMat?"":" style='display:none'")+">"+fld("Ngày mất (âm lịch)", "ngayMat", toInput(src.ngayMat), "placeholder='để trống nếu không rõ'")+"</div>";
   if ((isEdit && p.role==="spouse") || mode==="spouse")
     h += fld("Năm kết hôn", "namKetHon", isEdit && p._m.namKetHon != null ? p._m.namKetHon : "", "inputmode='numeric' placeholder='vd: 1948'");
   h += fld("Điện thoại", "soDienThoai", src.soDienThoai, "inputmode='tel'");
